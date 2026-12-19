@@ -1,6 +1,6 @@
 import re
 import secrets
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Any
 
 from play_through.arcade_browser import ArcadeBrowser
@@ -13,12 +13,34 @@ class PlayThrough:
     ID = re.compile(r"[a-z]{3}_[0-9A-Za-z]{24}")
     TIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")
     ANOTHER_SITE = "https://not-the-arcade.example"
+    A_DAY_AHEAD = ("Pacific/Kiritimati", timezone(timedelta(hours=14)))
+    A_DAY_BEHIND = ("Pacific/Pago_Pago", timezone(timedelta(hours=-11)))
+    NOTHING_PLAYED = {"runs": 0, "seconds": 0, "games": [], "skills": []}
+    THE_GAME_PLAYED = {
+        "game": "made-up-game",
+        "runs": 1,
+        "won": 1,
+        "lost": 0,
+        "tied": 0,
+        "completed": 0,
+        "incomplete": 0,
+        "abandoned": 0,
+        "bestScore": 1200,
+    }
+    THE_SKILL_PRACTISED = {
+        "skill": "made-up.skill",
+        "answers": 1,
+        "percentCorrect": 0,
+        "medianMs": None,
+        "missed": [{"question": "7 × 8", "times": 1, "mostPicked": "54"}],
+    }
 
     def __init__(self, browser: ArcadeBrowser) -> None:
         self.browser = browser
         self.device_id = DeviceMadeId.new("dev")
         self.session_id = DeviceMadeId.new("ses")
         self.run_id = DeviceMadeId.new("run")
+        self.run_started = datetime.now(UTC)
         self.nickname = f"Comet {secrets.token_hex(3)}"
         self.player: dict[str, Any] = {}
 
@@ -33,6 +55,7 @@ class PlayThrough:
         self.send_a_run()
         self.send_events_out_of_order()
         self.save_and_load()
+        self.read_the_report()
         self.be_refused_from_another_site()
         self.stop_playing()
 
@@ -133,7 +156,7 @@ class PlayThrough:
             "room": None,
             "game": "made-up-game",
             "version": "v0.0.1",
-            "startedAt": self.now_as_javascript_writes_it(),
+            "startedAt": self.as_javascript_writes(self.run_started),
         }
         path = f"/api/v1/runs/{self.run_id}"
         too_early = self.browser.call("PUT", path, run)
@@ -148,12 +171,12 @@ class PlayThrough:
     def send_events_out_of_order(self) -> None:
         path = f"/api/v1/runs/{self.run_id}/events"
         started = self.event(1, "level", level="maze", outcome="started")
-        answer = self.event(2, "answer", skill="made-up.skill", picked="54", ms=4210)
+        answer = self.answer(2, picked="54", ms=4210)
         power_up = self.event(3, "power-up", item="mushroom", worth={"lives": 1})
         passed = self.event(4, "level", level="maze", outcome="passed")
         finish = self.event(5, "finish", outcome="won", score=1200)
         no_id = {"seq": 6, "at": self.now_as_javascript_writes_it(), "type": "level"}
-        rival = self.event(2, "answer", skill="made-up.skill", picked="56", ms=900)
+        rival = self.answer(2, picked="56", ms=900)
 
         first = self.browser.call("POST", path, {"events": [passed, answer]})
         self.expect(first, 200, "sending the later events first")
@@ -212,6 +235,47 @@ class PlayThrough:
         )
         self.done("saved, sent an older save late, and loaded the newer one back")
 
+    def read_the_report(self) -> None:
+        player = f"/api/v1/players/{self.player['id']}"
+        zone, offset = (
+            self.A_DAY_AHEAD if self.run_started.hour >= 10 else self.A_DAY_BEHIND
+        )
+        moved = self.browser.call("PATCH", player, {"timeZone": zone})
+        self.expect(moved, 200, "saying where the player lives")
+        self.player = moved.body
+        here = self.run_started.date()
+        there = self.run_started.astimezone(offset).date()
+        their_day = self.browser.call("GET", f"{player}/report?from={there}&to={there}")
+        self.expect(their_day, 200, "the report for the day the run started")
+        report = their_day.body
+        self.check(
+            report["runs"] == 1
+            and [self.without_seconds(game) for game in report["games"]]
+            == [self.THE_GAME_PLAYED]
+            and report["skills"] == [self.THE_SKILL_PRACTISED],
+            f"the report isn't one run won, with one answer missed: {report}",
+        )
+        our_day = self.browser.call("GET", f"{player}/report?from={here}&to={here}")
+        self.expect(our_day, 200, "the report for the same date in UTC")
+        self.check(
+            our_day.body == self.NOTHING_PLAYED,
+            f"{here} in UTC was taken for {here} in {zone}: {our_day.body}",
+        )
+        all_time = self.browser.call("GET", f"{player}/report")
+        self.expect(all_time, 200, "the report with no dates")
+        self.check(
+            all_time.body == report, f"all time isn't that one day: {all_time.body}"
+        )
+        day_before = there - timedelta(days=1)
+        backwards = self.browser.call(
+            "GET", f"{player}/report?from={there}&to={day_before}"
+        )
+        self.expect(backwards, 422, "a report that ends before it starts")
+        self.done(
+            f"read the report: the run was won on {there} in {zone}, and the late "
+            "events and the one set aside were counted the right way"
+        )
+
     def be_refused_from_another_site(self) -> None:
         pick = {"id": self.player["id"], "session": DeviceMadeId.new("ses")}
         elsewhere = self.browser.call(
@@ -246,12 +310,28 @@ class PlayThrough:
             **data,
         }
 
+    def answer(self, seq: int, picked: str, ms: int) -> dict[str, Any]:
+        asked = {"question": "7 × 8", "choices": ["54", "56"], "correct": "56"}
+        return self.event(
+            seq,
+            "answer",
+            skill="made-up.skill",
+            **asked,
+            picked=picked,
+            attempt=1,
+            ms=ms,
+        )
+
     def now_as_javascript_writes_it(self) -> str:
         return self.as_javascript_writes(datetime.now(UTC))
 
     @staticmethod
     def as_javascript_writes(moment: datetime) -> str:
         return moment.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+    @staticmethod
+    def without_seconds(game: dict[str, Any]) -> dict[str, Any]:
+        return {name: value for name, value in game.items() if name != "seconds"}
 
     @staticmethod
     def check(passed: bool, complaint: str) -> None:
