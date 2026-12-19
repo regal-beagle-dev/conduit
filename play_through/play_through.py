@@ -1,5 +1,6 @@
 import re
 import secrets
+from datetime import UTC, datetime
 from typing import Any
 
 from play_through.arcade_browser import ArcadeBrowser
@@ -16,17 +17,30 @@ class PlayThrough:
     def __init__(self, browser: ArcadeBrowser) -> None:
         self.browser = browser
         self.device_id = DeviceMadeId.new("dev")
+        self.session_id = DeviceMadeId.new("ses")
         self.nickname = f"Comet {secrets.token_hex(3)}"
         self.player: dict[str, Any] = {}
 
     def run(self) -> None:
+        self.read_the_description()
         self.join_the_arcade()
         self.find_nobody_playing_yet()
         self.add_a_player()
         self.name_this_device()
         self.pick_the_player()
+        self.send_the_session()
+        self.send_a_run()
         self.be_refused_from_another_site()
         self.stop_playing()
+
+    def read_the_description(self) -> None:
+        described = self.browser.call("GET", "/api/v1/openapi.json")
+        self.expect(described, 200, "the API's description")
+        self.check(
+            "/api/v1/profile" in described.body["paths"],
+            "the description doesn't list the profile route",
+        )
+        self.done(f"read the API's description: {len(described.body['paths'])} paths")
 
     def join_the_arcade(self) -> None:
         joined = self.browser.call("PUT", f"/api/v1/devices/{self.device_id}")
@@ -88,7 +102,7 @@ class PlayThrough:
         )
 
     def pick_the_player(self) -> None:
-        pick = {"id": self.player["id"], "session": DeviceMadeId.new("ses")}
+        pick = {"id": self.player["id"], "session": self.session_id}
         picked = self.browser.call("PUT", "/api/v1/profile", pick)
         self.expect(picked, 200, "picking the player")
         profile = self.browser.call("GET", "/api/v1/profile")
@@ -98,6 +112,35 @@ class PlayThrough:
             f"the profile isn't the player who was picked: {profile.body}",
         )
         self.done(f"picked {self.nickname}, and the profile says they are playing")
+
+    def send_the_session(self) -> None:
+        session = {
+            "device": self.device_id,
+            "player": self.player["id"],
+            "startedAt": self.now_as_javascript_writes_it(),
+        }
+        path = f"/api/v1/sessions/{self.session_id}"
+        self.expect(self.browser.call("PUT", path, session), 204, "sending a session")
+        self.expect(self.browser.call("PUT", path, session), 204, "sending it twice")
+        self.done("sent the session the pick started, twice, and both were taken")
+
+    def send_a_run(self) -> None:
+        run = {
+            "session": DeviceMadeId.new("ses"),
+            "room": None,
+            "game": "made-up-game",
+            "version": "v0.0.1",
+            "startedAt": self.now_as_javascript_writes_it(),
+        }
+        path = f"/api/v1/runs/{DeviceMadeId.new('run')}"
+        too_early = self.browser.call("PUT", path, run)
+        self.expect(too_early, 404, "a run whose session was never sent")
+        run["session"] = self.session_id
+        self.expect(self.browser.call("PUT", path, run), 204, "sending a run")
+        self.expect(self.browser.call("PUT", path, run), 204, "sending it twice")
+        self.done(
+            "a run was refused until it named a session the API has, then taken twice"
+        )
 
     def be_refused_from_another_site(self) -> None:
         pick = {"id": self.player["id"], "session": DeviceMadeId.new("ses")}
@@ -123,6 +166,11 @@ class PlayThrough:
             response.status == status,
             f"{what} answered {response.status}, not {status}: {response.body}",
         )
+
+    @staticmethod
+    def now_as_javascript_writes_it() -> str:
+        now = datetime.now(UTC).isoformat(timespec="milliseconds")
+        return now.replace("+00:00", "Z")
 
     @staticmethod
     def check(passed: bool, complaint: str) -> None:
