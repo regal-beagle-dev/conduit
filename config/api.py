@@ -4,6 +4,7 @@ from conduit.devices.api import routes as devices
 from conduit.events.api import routes as events
 from conduit.players.api import routes as players
 from conduit.runs.api import routes as runs
+from conduit.saves.api import routes as saves
 
 api = ArcadeApi()
 
@@ -12,3 +13,4 @@ api.add_router("", players.router)
 api.add_router("", profile.router)
 api.add_router("", runs.router)
 api.add_router("", events.router)
+api.add_router("", saves.router)

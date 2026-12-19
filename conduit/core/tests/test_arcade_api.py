@@ -21,6 +21,14 @@ class TestArcadeApi:
         ("put", "/api/v1/sessions/{session_id}"): "record_session",
         ("put", "/api/v1/runs/{run_id}"): "record_run",
         ("post", "/api/v1/runs/{run_id}/events"): "record_events",
+        (
+            "put",
+            "/api/v1/players/{player_id}/games/{game}/saves/{save_id}",
+        ): "write_save",
+        (
+            "get",
+            "/api/v1/players/{player_id}/games/{game}/saves/current",
+        ): "read_current_save",
     }
     WRITES = ("put", "post", "patch", "delete")
     ERROR_SHAPE = "#/components/schemas/ErrorSchemaOutbound"
