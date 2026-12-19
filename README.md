@@ -70,3 +70,7 @@ its address. If the database takes a query and never answers, `/healthz` waits w
 the probe's own timeout is what counts that as a failure.
 
 A tag such as `v1.0.0` publishes `ghcr.io/regal-beagle-dev/conduit:v1.0.0`.
+
+Every version is pinned: packages in `uv.lock`, images in the `Dockerfile`. Dependabot
+proposes new ones each week, and merging its pull request is the upgrade. Postgres stays
+at 18.7 by hand, to match the lab.

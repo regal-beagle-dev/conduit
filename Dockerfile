@@ -1,8 +1,10 @@
 # syntax=docker/dockerfile:1
 
-FROM python:3.14-slim AS build
+FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 
-COPY --from=ghcr.io/astral-sh/uv:0.14 /uv /usr/local/bin/uv
+FROM python:3.14.11-slim AS build
+
+COPY --from=uv /uv /usr/local/bin/uv
 
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
@@ -18,7 +20,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev
 
 
-FROM python:3.14-slim
+FROM python:3.14.11-slim
 
 # The user is a number, not a name: a cluster told to refuse root can only check a number.
 RUN groupadd --gid 10001 conduit \
