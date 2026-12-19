@@ -2,6 +2,7 @@ from conduit.core.api import ArcadeApi
 from conduit.core.api import routes as profile
 from conduit.devices.api import routes as devices
 from conduit.events.api import routes as events
+from conduit.leaderboards.api import routes as leaderboards
 from conduit.players.api import routes as players
 from conduit.reports.api import routes as reports
 from conduit.runs.api import routes as runs
@@ -16,3 +17,4 @@ api.add_router("", runs.router)
 api.add_router("", events.router)
 api.add_router("", saves.router)
 api.add_router("", reports.router)
+api.add_router("", leaderboards.router)
