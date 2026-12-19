@@ -56,7 +56,9 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Check the image
+      - uses: astral-sh/setup-uv@v10
+
+      - name: Check the image and play through the API
         run: bin/smoke-image conduit:ci
 
       - name: Sign in to the registry

@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+cd "$(dirname "$0")/.."
 
 image="${1:?usage: [SMOKE_PORT=18080] bin/smoke-image <image>}"
 port="${SMOKE_PORT:-18080}"
@@ -93,6 +94,10 @@ ok "refuses a host name it wasn't given"
 [ "$(status -X DELETE -H 'Host: arcade.test' "$url/api/v1/profile")" = 403 ] \
   || fail "the API took a write that didn't come from the arcade"
 ok "refuses a write that didn't come from the arcade"
+
+uv run --no-project python -m play_through "$url" \
+  --origin https://arcade.test --host arcade.test \
+  || fail "the play-through didn't finish"
 
 docker stop "$db" >/dev/null
 wait_for 503 /healthz
