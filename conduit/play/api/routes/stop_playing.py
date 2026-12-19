@@ -1,7 +1,7 @@
 from django.http import HttpRequest
 from ninja import Status
 
-from conduit.play.api.routes.profile.router import router
+from conduit.play.api.routes.router import router
 from conduit.play.services import Profile
 
 

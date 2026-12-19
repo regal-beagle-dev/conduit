@@ -62,11 +62,11 @@ These were chosen on purpose. Follow them, and ask before changing one.
 - **One package per kind of class** inside each app: `models/`, `managers/`, `services/`,
   `auth/`, `cookies/`, `api/` and so on.
 - **Every app's API has the same two packages**, `api/routes/` and `api/schemas/`.
-- **A route is one plain function in its own file**, named after it and filed under its
-  resource: `api/routes/devices/join_device.py` holds `join_device`. The file shows the
-  method, the path and the response, so a route is found by its name. Each resource
-  folder has a `router.py` with its Ninja router, and its `__init__.py` imports the
-  routes so they register.
+- **A route is one plain function in its own file**, named after it:
+  `devices/api/routes/join_device.py` holds `join_device`. The file shows the method, the
+  path and the response, so a route is found by its name. `api/routes/router.py` holds
+  the app's Ninja router, and `api/routes/__init__.py` imports the routes so they
+  register.
 - **A route is a few lines**: it reads the request, hands off to a class, and returns.
   Logic never lives in the route.
 - **Logic lives in `services/`**, one class per job: `DeviceRegistry` joins a device,

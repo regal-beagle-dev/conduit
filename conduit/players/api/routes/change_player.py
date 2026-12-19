@@ -1,7 +1,7 @@
 from django.http import HttpRequest
 from ninja import PatchDict
 
-from conduit.players.api.routes.players.router import router
+from conduit.players.api.routes.router import router
 from conduit.players.api.schemas import PlayerSchemaInbound, PlayerSchemaOutbound
 from conduit.players.models import Player
 from conduit.players.services import GroupPlayers, PlayerRoster

@@ -1,7 +1,7 @@
 from django.http import HttpRequest, HttpResponse
 
 from conduit.devices.cookies import DeviceCookie
-from conduit.play.api.routes.profile.router import router
+from conduit.play.api.routes.router import router
 from conduit.play.api.schemas import ProfileSchemaInbound
 from conduit.play.services import Profile
 from conduit.players.api.schemas import PlayerSchemaOutbound

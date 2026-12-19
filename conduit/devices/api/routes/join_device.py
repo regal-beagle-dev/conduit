@@ -1,7 +1,7 @@
 from django.http import HttpRequest, HttpResponse
 from ninja import Status
 
-from conduit.devices.api.routes.devices.router import router
+from conduit.devices.api.routes.router import router
 from conduit.devices.cookies import DeviceCookie
 from conduit.devices.services import DeviceRegistry
 

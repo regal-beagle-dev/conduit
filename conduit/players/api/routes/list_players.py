@@ -1,7 +1,7 @@
 from django.db.models import QuerySet
 from django.http import HttpRequest
 
-from conduit.players.api.routes.players.router import router
+from conduit.players.api.routes.router import router
 from conduit.players.api.schemas import PlayerListSchemaOutbound
 from conduit.players.models import Player
 from conduit.players.services import GroupPlayers
