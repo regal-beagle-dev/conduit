@@ -33,3 +33,7 @@ class Device(TimeStampedModel):
     def mark_seen(self) -> None:
         self.last_seen_at = timezone.now()
         self.save(update_fields=["last_seen_at"])
+
+    def rename(self, name: str) -> None:
+        self.name = name
+        self.save(update_fields=["name", "updated_at"])
