@@ -9,3 +9,5 @@ ALLOWED_HOSTS = ["arcade.test"]
 DATABASES = {
     "default": DatabaseUrl(env("DATABASE_URL", default=DatabaseUrl.LOCAL)).as_settings()
 }
+
+PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
