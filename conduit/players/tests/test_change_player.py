@@ -34,7 +34,12 @@ class TestChangePlayer:
         response = self.change(as_device(device), player.id, {"nickname": " Nova "})
 
         assert response.status_code == 200
-        assert response.json() == {"id": player.id, "nickname": "Nova", "avatar": {}}
+        assert response.json() == {
+            "id": player.id,
+            "nickname": "Nova",
+            "avatar": {},
+            "timeZone": "UTC",
+        }
         player.refresh_from_db()
         assert player.nickname == "Nova"
 
@@ -49,7 +54,12 @@ class TestChangePlayer:
         response = self.change(as_device(device), player.id, body)
 
         assert response.status_code == 200
-        assert response.json() == {"id": player.id, "nickname": "Comet", "avatar": {}}
+        assert response.json() == {
+            "id": player.id,
+            "nickname": "Comet",
+            "avatar": {},
+            "timeZone": "UTC",
+        }
 
     @pytest.mark.parametrize(
         ("body", "sentence"),
@@ -72,6 +82,21 @@ class TestChangePlayer:
 
         assert response.status_code == 422
         assert response.json() == {"error": sentence}
+
+    def test_changing_only_the_time_zone_leaves_the_rest(
+        self, as_device: Callable[[Device], Client], device: Device, player: Player
+    ) -> None:
+        response = self.change(
+            as_device(device), player.id, {"timeZone": "Europe/London"}
+        )
+
+        assert response.status_code == 200
+        assert response.json() == {
+            "id": player.id,
+            "nickname": "Comet",
+            "avatar": {},
+            "timeZone": "Europe/London",
+        }
 
     def test_changing_to_a_nickname_someone_has_is_422(
         self,

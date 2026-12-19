@@ -10,7 +10,7 @@ from conduit.players.services import GroupPlayers, PlayerRoster
 
 @router.patch(
     "/players/{player_id}",
-    summary="Change a player's nickname, avatar or both",
+    summary="Change a player's nickname, avatar or time zone",
     response=RouteResponses.of(200, PlayerSchemaOutbound, errors=[401, 403, 404, 422]),
 )
 def change_player(

@@ -2,6 +2,7 @@ from typing import Any
 
 from pydantic import Field, field_validator
 
+from conduit.core.times import TimeZoneName
 from conduit.players.api.schemas.base_player_schema import BasePlayerSchema
 from conduit.players.models import Player
 
@@ -16,6 +17,14 @@ class PlayerSchemaInbound(BasePlayerSchema):
         default_factory=dict,
         description="Leave it out, or send {}. Nothing else is accepted yet",
         examples=[{}],
+    )
+    timeZone: str = Field(
+        default=TimeZoneName.DEFAULT,
+        description=(
+            "The time zone the player's days are counted in, by its name. UTC "
+            "unless it is sent"
+        ),
+        examples=[TimeZoneName.EXAMPLE],
     )
 
     @field_validator("nickname")
@@ -38,3 +47,12 @@ class PlayerSchemaInbound(BasePlayerSchema):
         if value != {}:
             raise ValueError("avatar must be {}")
         return {}
+
+    @field_validator("timeZone")
+    @classmethod
+    def a_time_zone_the_world_has(cls, value: object) -> str:
+        if not TimeZoneName.is_valid(value):
+            raise ValueError(
+                f"timeZone must be a time zone's name, such as {TimeZoneName.EXAMPLE}"
+            )
+        return value

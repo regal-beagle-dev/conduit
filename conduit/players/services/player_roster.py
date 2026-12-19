@@ -10,17 +10,27 @@ from conduit.players.models import Player
 
 class PlayerRoster:
     NICKNAME_TAKEN = "Another player already has that nickname"
+    MODEL_FIELD_FOR = {
+        "nickname": "nickname",
+        "avatar": "avatar",
+        "timeZone": "time_zone",
+    }
 
     def __init__(self, group_id: str) -> None:
         self.group_id = group_id
 
-    def add(self, nickname: str, avatar: dict[str, Any]) -> Player:
-        player = Player(group_id=self.group_id, nickname=nickname, avatar=avatar)
+    def add(self, nickname: str, avatar: dict[str, Any], time_zone: str) -> Player:
+        player = Player(
+            group_id=self.group_id,
+            nickname=nickname,
+            avatar=avatar,
+            time_zone=time_zone,
+        )
         return self._save(player)
 
     def change(self, player: Player, changes: dict[str, Any]) -> Player:
-        for field, value in changes.items():
-            setattr(player, field, value)
+        for sent_as, value in changes.items():
+            setattr(player, self.MODEL_FIELD_FOR[sent_as], value)
         return self._save(player)
 
     def _save(self, player: Player) -> Player:

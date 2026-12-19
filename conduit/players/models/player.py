@@ -1,3 +1,5 @@
+from zoneinfo import ZoneInfo
+
 from django.db import models
 from django.db.models.functions import Lower
 
@@ -5,6 +7,7 @@ from conduit.core.constraints import IdConstraint
 from conduit.core.fields import PrefixedIdField
 from conduit.core.ids import IdPrefix
 from conduit.core.models import TimeStampedModel
+from conduit.core.times import TimeZoneName
 
 
 class Player(TimeStampedModel):
@@ -16,6 +19,9 @@ class Player(TimeStampedModel):
     )
     nickname = models.CharField(max_length=NICKNAME_MAX_LENGTH)
     avatar = models.JSONField(default=dict, blank=True)
+    time_zone = models.CharField(
+        max_length=TimeZoneName.MAX_LENGTH, default=TimeZoneName.DEFAULT
+    )
 
     class Meta:
         constraints = [
@@ -29,3 +35,7 @@ class Player(TimeStampedModel):
 
     def __str__(self) -> str:
         return f"{self.nickname} ({self.id})"
+
+    @property
+    def zone(self) -> ZoneInfo:
+        return ZoneInfo(self.time_zone)

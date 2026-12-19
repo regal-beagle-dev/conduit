@@ -16,10 +16,11 @@ class TestPlayerRoster:
         assert refusal.value.message == PlayerRoster.NICKNAME_TAKEN
 
     def test_adds_a_player_to_the_group(self, group: Group) -> None:
-        player = PlayerRoster(group.id).add("Comet", {})
+        player = PlayerRoster(group.id).add("Comet", {}, "UTC")
 
         assert PrefixedId.is_valid(player.id, IdPrefix.PLAYER)
         assert (player.group, player.nickname, player.avatar) == (group, "Comet", {})
+        assert player.time_zone == "UTC"
         assert Player.objects.get() == player
 
     @pytest.mark.parametrize("nickname", ["Comet", "comet", "COMET"])
@@ -27,7 +28,7 @@ class TestPlayerRoster:
         self, group: Group, player: Player, nickname: str
     ) -> None:
         with pytest.raises(ApiError) as refusal:
-            PlayerRoster(group.id).add(nickname, {})
+            PlayerRoster(group.id).add(nickname, {}, "UTC")
 
         self.assert_nickname_taken(refusal)
         assert Player.objects.count() == 1
@@ -35,7 +36,7 @@ class TestPlayerRoster:
     def test_lets_another_group_use_the_same_nickname(self, player: Player) -> None:
         another_group = Group.objects.create()
 
-        twin = PlayerRoster(another_group.id).add(player.nickname, {})
+        twin = PlayerRoster(another_group.id).add(player.nickname, {}, "UTC")
 
         assert twin.nickname == player.nickname
 
@@ -45,6 +46,14 @@ class TestPlayerRoster:
         player.refresh_from_db()
         assert changed == player
         assert (player.nickname, player.avatar) == ("Nova", {})
+
+    def test_changes_a_time_zone_sent_under_its_wire_name(
+        self, group: Group, player: Player
+    ) -> None:
+        PlayerRoster(group.id).change(player, {"timeZone": "America/New_York"})
+
+        player.refresh_from_db()
+        assert player.time_zone == "America/New_York"
 
     def test_changes_nothing_when_given_nothing(
         self, group: Group, player: Player
@@ -78,4 +87,4 @@ class TestPlayerRoster:
         self, group: Group, player: Player
     ) -> None:
         with pytest.raises(IntegrityError):
-            PlayerRoster(group.id).change(player, {"group_id": None})
+            PlayerRoster(group.id).change(player, {"avatar": None})

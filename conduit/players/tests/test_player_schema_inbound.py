@@ -8,7 +8,11 @@ class TestPlayerSchemaInbound:
     def test_takes_a_nickname_and_an_empty_avatar(self) -> None:
         player = PlayerSchemaInbound(nickname="Comet", avatar={})
 
-        assert player.model_dump() == {"nickname": "Comet", "avatar": {}}
+        assert player.model_dump() == {
+            "nickname": "Comet",
+            "avatar": {},
+            "timeZone": "UTC",
+        }
 
     def test_trims_the_space_around_a_nickname(self) -> None:
         assert PlayerSchemaInbound(nickname="  Comet\n", avatar={}).nickname == "Comet"
@@ -50,4 +54,25 @@ class TestPlayerSchemaInbound:
     def test_ignores_a_field_the_contract_doesnt_list(self) -> None:
         player = PlayerSchemaInbound(nickname="Comet", avatar={}, id="plr_mine")
 
-        assert player.model_dump() == {"nickname": "Comet", "avatar": {}}
+        assert player.model_dump() == {
+            "nickname": "Comet",
+            "avatar": {},
+            "timeZone": "UTC",
+        }
+
+    def test_takes_a_time_zone_by_its_name(self) -> None:
+        player = PlayerSchemaInbound(nickname="Comet", timeZone="America/New_York")
+
+        assert player.timeZone == "America/New_York"
+
+    @pytest.mark.parametrize("not_a_zone", ["New York", "EST5", ""])
+    def test_refuses_a_time_zone_the_world_doesnt_have(self, not_a_zone: str) -> None:
+        with pytest.raises(ValidationError) as refusal:
+            PlayerSchemaInbound(nickname="Comet", timeZone=not_a_zone)
+
+        assert "timeZone must be a time zone" in str(refusal.value)
+
+    @pytest.mark.parametrize("not_text", [None, -5, ["UTC"]])
+    def test_refuses_a_time_zone_that_isnt_text(self, not_text: object) -> None:
+        with pytest.raises(ValidationError):
+            PlayerSchemaInbound(nickname="Comet", timeZone=not_text)

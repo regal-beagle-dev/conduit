@@ -15,4 +15,5 @@ from conduit.players.services import PlayerRoster
 )
 def add_player(request: HttpRequest, payload: PlayerSchemaInbound) -> Status[Player]:
     roster = PlayerRoster(request.auth.group_id)
-    return Status(201, roster.add(payload.nickname, payload.avatar))
+    added = roster.add(payload.nickname, payload.avatar, payload.timeZone)
+    return Status(201, added)

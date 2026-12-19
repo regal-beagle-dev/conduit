@@ -1,3 +1,5 @@
+from zoneinfo import ZoneInfo
+
 import pytest
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
@@ -14,6 +16,15 @@ class TestPlayer:
 
     def test_starts_with_an_empty_avatar(self, player: Player) -> None:
         assert player.avatar == {}
+
+    def test_counts_its_days_in_utc_until_told_otherwise(self, player: Player) -> None:
+        assert player.time_zone == "UTC"
+        assert player.zone == ZoneInfo("UTC")
+
+    def test_knows_its_time_zone_as_a_zone(self, player: Player) -> None:
+        player.time_zone = "America/New_York"
+
+        assert player.zone == ZoneInfo("America/New_York")
 
     def test_belongs_to_its_group(self, player: Player, group: Group) -> None:
         assert list(group.players.all()) == [player]

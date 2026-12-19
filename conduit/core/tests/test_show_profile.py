@@ -35,7 +35,12 @@ class TestShowProfile:
 
         assert response.status_code == 200
         assert response["Content-Type"].startswith("application/json")
-        assert response.json() == {"id": player.id, "nickname": "Comet", "avatar": {}}
+        assert response.json() == {
+            "id": player.id,
+            "nickname": "Comet",
+            "avatar": {},
+            "timeZone": "UTC",
+        }
 
     def test_returns_whatever_avatar_is_stored(
         self, as_device: Callable[[Device], Client], device: Device, player: Player

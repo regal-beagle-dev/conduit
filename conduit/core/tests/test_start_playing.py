@@ -38,7 +38,12 @@ class TestStartPlaying:
         response = self.pick(as_device(device), player.id, self.new_session_id())
 
         assert response.status_code == 200
-        assert response.json() == {"id": player.id, "nickname": "Comet", "avatar": {}}
+        assert response.json() == {
+            "id": player.id,
+            "nickname": "Comet",
+            "avatar": {},
+            "timeZone": "UTC",
+        }
 
     def test_picking_a_player_is_who_the_profile_then_returns(
         self, as_device: Callable[[Device], Client], device: Device, player: Player

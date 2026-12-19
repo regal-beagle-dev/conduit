@@ -31,7 +31,36 @@ class TestAddPlayer:
         added = Player.objects.get()
         assert added.group == device.group
         assert PrefixedId.is_valid(added.id, IdPrefix.PLAYER)
-        assert response.json() == {"id": added.id, "nickname": "Comet", "avatar": {}}
+        assert response.json() == {
+            "id": added.id,
+            "nickname": "Comet",
+            "avatar": {},
+            "timeZone": "UTC",
+        }
+
+    def test_adding_with_a_time_zone_keeps_it(
+        self, as_device: Callable[[Device], Client], device: Device
+    ) -> None:
+        response = self.add(
+            as_device(device), {"nickname": "Comet", "timeZone": "America/New_York"}
+        )
+
+        assert response.status_code == 201
+        assert response.json()["timeZone"] == "America/New_York"
+        assert Player.objects.get().time_zone == "America/New_York"
+
+    def test_adding_with_a_time_zone_the_world_doesnt_have_is_422(
+        self, as_device: Callable[[Device], Client], device: Device
+    ) -> None:
+        response = self.add(
+            as_device(device), {"nickname": "Comet", "timeZone": "New York"}
+        )
+
+        assert response.status_code == 422
+        assert response.json() == {
+            "error": "timeZone must be a time zone's name, such as America/New_York"
+        }
+        assert not Player.objects.exists()
 
     def test_adding_without_an_avatar_gives_the_player_an_empty_one(
         self, as_device: Callable[[Device], Client], device: Device
@@ -101,7 +130,8 @@ class TestAddPlayer:
         made_up = PrefixedId.generate(IdPrefix.PLAYER)
 
         response = self.add(
-            as_device(device), {"id": made_up, "nickname": "Comet", "avatar": {}}
+            as_device(device),
+            {"id": made_up, "nickname": "Comet", "avatar": {}, "timeZone": "UTC"},
         )
 
         assert response.status_code == 201

@@ -247,3 +247,6 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
 - Suggested and not objected to: of two saves at the same moment the one that arrived
   last is current, and 64 KB is counted as the compact UTF-8 bytes of `data`.
 - A save's `savedAt` comes back with the fraction of a second the device sent.
+- A player has a `timeZone`, by its name, such as `America/New_York`. The lobby sends it
+  when adding or changing a player, it is UTC until set, and it comes back wherever a
+  player does. Every time on the wire stays UTC.
