@@ -1,6 +1,11 @@
+from collections.abc import Callable
+
 import pytest
+from django.conf import settings
+from django.test import Client
 
 from conduit.core.ids import IdPrefix, PrefixedId
+from conduit.groups.cookies import DeviceCookie
 from conduit.groups.models import Device, Group, Player
 
 
@@ -17,3 +22,13 @@ def player(group: Group) -> Player:
 @pytest.fixture
 def device(group: Group) -> Device:
     return Device.objects.create(id=PrefixedId.generate(IdPrefix.DEVICE), group=group)
+
+
+@pytest.fixture
+def as_device(client: Client) -> Callable[[Device], Client]:
+    def send_cookie_of(device: Device) -> Client:
+        cookie = DeviceCookie.for_device(device.id)
+        client.cookies[settings.DEVICE_COOKIE_NAME] = cookie.value
+        return client
+
+    return send_cookie_of
