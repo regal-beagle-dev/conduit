@@ -200,7 +200,8 @@ class TestRecordRun:
 
         self.record(as_device(device), run_id, body)
 
-        assert timezone.now() - Run.objects.get().started_at < timedelta(seconds=5)
+        recorded = Run.objects.get().started_at
+        assert abs(timezone.now() - recorded) < timedelta(seconds=5)
 
     def test_a_run_that_doesnt_match_is_422_and_says_why(
         self,

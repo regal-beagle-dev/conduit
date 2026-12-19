@@ -51,7 +51,7 @@ class TestSessionRecorder:
 
         session = recorder.record(session_id, device.id, player.id, next_year)
 
-        assert timezone.now() - session.started_at < timedelta(seconds=5)
+        assert abs(timezone.now() - session.started_at) < timedelta(seconds=5)
 
     def test_the_same_session_sent_again_changes_nothing(
         self, recorder: SessionRecorder, session_id: str, device: Device, player: Player

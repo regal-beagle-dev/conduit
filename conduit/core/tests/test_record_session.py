@@ -176,7 +176,8 @@ class TestRecordSession:
         response = self.record(as_device(device), session_id, body)
 
         assert response.status_code == 204
-        assert timezone.now() - Session.objects.get().started_at < timedelta(seconds=5)
+        recorded = Session.objects.get().started_at
+        assert abs(timezone.now() - recorded) < timedelta(seconds=5)
 
     def test_a_player_or_device_outside_the_group_is_404(
         self,

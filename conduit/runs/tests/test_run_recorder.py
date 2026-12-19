@@ -55,7 +55,7 @@ class TestRunRecorder:
 
         run = recorder.record(run_id, session.id, "tic-tac-toe", "v1.0.1", next_year)
 
-        assert timezone.now() - run.started_at < timedelta(seconds=5)
+        assert abs(timezone.now() - run.started_at) < timedelta(seconds=5)
 
     def test_the_same_run_sent_again_changes_nothing(
         self, recorder: RunRecorder, run_id: str, session: Session

@@ -1,3 +1,4 @@
+import time
 from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
@@ -47,6 +48,17 @@ class TestContractTime:
     def test_reads_a_time_with_no_zone_as_utc(self) -> None:
         assert ContractTime.parse("2026-12-17T18:30:00") == self.HALF_PAST_SIX
 
+    def test_reads_a_time_with_no_zone_as_utc_whatever_zone_the_server_is_in(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        with monkeypatch.context() as elsewhere:
+            elsewhere.setenv("TZ", "America/New_York")
+            time.tzset()
+            parsed = ContractTime.parse("2026-12-17T18:30:00")
+        time.tzset()
+
+        assert parsed == self.HALF_PAST_SIX
+
     def test_always_answers_in_utc(self) -> None:
         assert ContractTime.parse("2026-12-17T20:30:00+02:00").tzinfo == UTC
 
@@ -78,4 +90,4 @@ class TestContractTime:
 
         settled = ContractTime.no_later_than_now(next_year)
 
-        assert django_timezone.now() - settled < timedelta(seconds=5)
+        assert abs(django_timezone.now() - settled) < timedelta(seconds=5)
