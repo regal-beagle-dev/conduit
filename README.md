@@ -15,8 +15,10 @@ is the contract: it changes first, and this code follows.
   `PATCH /players/<player>` changes one.
 - Who is playing: `GET /profile` says, `PUT /profile` starts playing as a player, and
   `DELETE /profile` stops.
+- Sessions and runs: `PUT /sessions/<session>` and `PUT /runs/<run>` record what a
+  device sends, and both are safe to send again.
 
-Sessions, runs, events, saves, reports and leaderboards are still to come.
+Events, saves, reports and leaderboards are still to come.
 
 The API describes itself. `/api/v1/openapi.json` is an OpenAPI description generated from
 the running code, open to anything that asks, and `/api/v1/docs` is a page for reading it.

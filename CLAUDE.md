@@ -128,9 +128,10 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   - `conduit/players/`: players, and adding and changing them.
   - `conduit/devices/`: devices, the cookie, joining, and working out which device is
     calling.
+  - `conduit/runs/`: runs, one game played once within a session.
 - `groups`, `players` and `devices` depend on each other in that order and import only
   core's lower layer. Core's upper layer imports their models. Nothing in core's lower
-  layer may import an app, or the imports loop.
+  layer may import an app, or the imports loop. `runs` sits above all of them.
 - `play_through/` is the script that plays through the API over HTTP. It imports nothing
   from `conduit/`, uses only the standard library, and gains each stage's calls.
 - Tests sit in each app's `tests/`. Shared fixtures are in `conduit/conftest.py`.
@@ -163,7 +164,12 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   and a new kind of thing gets its own.
 - **Writes from elsewhere.** `OriginMiddleware` refuses any write under `/api/` whose
   `Origin` isn't `ARCADE_ORIGIN`, so a test that writes uses the `lobby` fixture.
-- **Times** leave as `ContractTime.format(...)`: UTC, to the second, ending in `Z`.
+- **Times** leave as `ContractTime.format(...)`: UTC, to the second, ending in `Z`. They
+  arrive through `InboundTime.validate` on a schema field, which reads any ISO 8601 time.
+  A time a device sends goes through `ContractTime.no_later_than_now` before it is stored.
+- **Things a device sends** are recorded by a `…Recorder` service with `get_or_create`
+  on the device-made id, so a repeat changes nothing. A repeat that names a different
+  parent is a 422.
 - **Writes.** `ATOMIC_REQUESTS` is off on purpose: Ninja turns an exception into a response
   inside the view, so Django would commit a half-finished write. Code that writes opens its
   own `transaction.atomic()`.
@@ -196,3 +202,13 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
 - A write with no `Origin` header is refused like one from another site.
 - A field in a request body that the contract doesn't list is ignored.
 - A body that isn't JSON is a 422.
+- The API describes itself at `/api/v1/openapi.json` and `/api/v1/docs`, open to read.
+- A time can be any ISO 8601 time, with or without a fraction of a second or a zone. One
+  with no zone is taken as UTC, and one in the future is stored as the moment it arrived.
+- Sending a session or run again changes nothing, even when its time differs. One that
+  names a different player, device, session or game than the first time is a 422.
+- A run whose session the API doesn't have is a 404 that names the session, so jamma
+  sends the session first.
+- A game is any name of lowercase letters, digits and hyphens, up to 63 characters. The
+  API keeps no list of games. A version is any text that isn't blank.
+- A run's `room` has to be null for now. It will probably become an object, not an id.
