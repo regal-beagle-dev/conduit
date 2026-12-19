@@ -19,8 +19,10 @@ is the contract: it changes first, and this code follows.
   device sends, and both are safe to send again.
 - Events: `POST /runs/<run>/events` takes up to 100 at a time, in any order, with
   whatever data the game sends. Nothing sent is dropped.
+- Saves: `PUT /players/<player>/games/<game>/saves/<save>` keeps a version, and
+  `GET /players/<player>/games/<game>/saves/current` reads the newest.
 
-Saves, reports and leaderboards are still to come.
+Reports and leaderboards are still to come.
 
 The API describes itself. `/api/v1/openapi.json` is an OpenAPI description generated from
 the running code, open to anything that asks, and `/api/v1/docs` is a page for reading it.

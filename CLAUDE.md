@@ -131,10 +131,11 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   - `conduit/runs/`: runs, one game played once within a session.
   - `conduit/events/`: what happened during a run, the set-aside pile, and whether a run
     is complete.
+  - `conduit/saves/`: every version of what a game saved for a player.
 - `groups`, `players` and `devices` depend on each other in that order and import only
   core's lower layer. Core's upper layer imports their models. Nothing in core's lower
-  layer may import an app, or the imports loop. `runs` sits above all of them, and
-  `events` above `runs`.
+  layer may import an app, or the imports loop. `runs` sits above all of them,
+  `events` above `runs`, and `saves` beside them.
 - `play_through/` is the script that plays through the API over HTTP. It imports nothing
   from `conduit/`, uses only the standard library, and gains each stage's calls.
 - Tests sit in each app's `tests/`. Shared fixtures are in `conduit/conftest.py`.
@@ -181,6 +182,11 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   reason. Nothing a device sends is ever dropped.
 - **A run's state** comes from `RunStatus(run).state()`, worked out when asked and never
   stored, so a late event changes it.
+- **A game's name** is checked with `GameSlug.is_valid`, wherever it arrives.
+- **Things under a player and a game** are addressed as
+  `/players/{player_id}/games/{game}/<things>/{id}`, as saves are. A fixed word such as
+  `current` may sit where an id would, and its route has to be imported before the one
+  that takes an id, or the id route answers first.
 - **Writes.** `ATOMIC_REQUESTS` is off on purpose: Ninja turns an exception into a response
   inside the view, so Django would commit a half-finished write. Code that writes opens its
   own `transaction.atomic()`.
@@ -234,3 +240,10 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   doesn't have are a 404 that names the run.
 - A run with a missing seq is incomplete however long it has been silent, and a run with
   a finish and a gap is incomplete, never won.
+- Saves are at `PUT /players/<player>/games/<game>/saves/<save>` and
+  `GET /players/<player>/games/<game>/saves/current`. These replace the contract page's
+  `/players/<player>/saves/<game>`, and the save's id moves from the body to the path.
+- A save has to be made in a session of the player it is for, or it is a 422.
+- Suggested and not objected to: of two saves at the same moment the one that arrived
+  last is current, and 64 KB is counted as the compact UTF-8 bytes of `data`.
+- A save's `savedAt` comes back with the fraction of a second the device sent.
