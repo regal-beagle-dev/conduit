@@ -1,3 +1,4 @@
+from django.core.exceptions import RequestDataTooBig
 from django.http import Http404, HttpRequest
 from ninja import NinjaAPI
 from ninja.errors import HttpError, ValidationError
@@ -18,6 +19,7 @@ class ErrorHandlers:
         self.api.add_exception_handler(HttpError, self.ninja_error)
         self.api.add_exception_handler(Http404, self.not_found)
         self.api.add_exception_handler(ValidationError, self.invalid_request)
+        self.api.add_exception_handler(RequestDataTooBig, self.too_big)
 
     @staticmethod
     def api_error(request: HttpRequest, error: ApiError) -> ErrorResponse:
@@ -36,3 +38,7 @@ class ErrorHandlers:
     @staticmethod
     def invalid_request(request: HttpRequest, error: ValidationError) -> ErrorResponse:
         return ErrorResponse(422, str(ValidationSentence(error.errors)))
+
+    @staticmethod
+    def too_big(request: HttpRequest, error: RequestDataTooBig) -> ErrorResponse:
+        return ErrorResponse(413)

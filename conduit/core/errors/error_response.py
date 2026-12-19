@@ -8,7 +8,7 @@ class ErrorResponse(JsonResponse):
         403: "This write came from another site",
         404: "No such thing, or it belongs to another group",
         405: "This address doesn't take that kind of request",
-        413: "Too big",
+        413: "That is too big to take in one request",
         422: "The request doesn't match what this call expects",
         429: "Too many tries",
         500: "Something went wrong in the API",

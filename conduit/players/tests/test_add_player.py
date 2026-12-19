@@ -4,6 +4,7 @@ import pytest
 from django.conf import settings
 from django.test import Client
 
+from conduit.core.errors import ErrorResponse
 from conduit.core.ids import IdPrefix, PrefixedId
 from conduit.devices.cookies import DeviceCookie
 from conduit.devices.models import Device
@@ -105,6 +106,17 @@ class TestAddPlayer:
 
         assert response.status_code == 201
         assert response.json()["id"] != made_up
+
+    def test_adding_with_a_body_over_a_megabyte_is_413(
+        self, as_device: Callable[[Device], Client], device: Device
+    ) -> None:
+        too_big = {"nickname": "Comet", "padding": "x" * (1024 * 1024)}
+
+        response = self.add(as_device(device), too_big)
+
+        assert response.status_code == 413
+        assert response.json() == {"error": ErrorResponse.default_message(413)}
+        assert not Player.objects.exists()
 
     def test_adding_needs_a_device_that_has_joined(self, lobby: Client) -> None:
         response = self.add(lobby, {"nickname": "Comet", "avatar": {}})

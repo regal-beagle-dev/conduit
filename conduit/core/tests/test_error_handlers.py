@@ -1,6 +1,7 @@
 import json
 
 import pytest
+from django.core.exceptions import RequestDataTooBig
 from django.http import Http404, HttpRequest
 from django.test import RequestFactory
 from ninja import NinjaAPI
@@ -73,6 +74,7 @@ class TestErrorHandlers:
             (AuthenticationError(), 401),
             (HttpError(403, "CSRF check Failed"), 403),
             (Http404("No Player matches the given query."), 404),
+            (RequestDataTooBig("Request body exceeded the limit."), 413),
         ],
     )
     def test_an_error_ninja_or_django_raised_gets_our_sentence_not_theirs(
