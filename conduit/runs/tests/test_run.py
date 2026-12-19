@@ -10,16 +10,6 @@ from conduit.runs.models import Run
 
 @pytest.mark.django_db
 class TestRun:
-    @pytest.fixture
-    def run(self, session: Session) -> Run:
-        return Run.objects.create(
-            id=PrefixedId.generate(IdPrefix.RUN),
-            session=session,
-            game="tic-tac-toe",
-            version="v1.0.1",
-            started_at=timezone.now(),
-        )
-
     def test_is_one_game_played_once_within_a_session(
         self, run: Run, session: Session
     ) -> None:

@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     "conduit.players",
     "conduit.devices",
     "conduit.runs",
+    "conduit.events",
 ]
 
 # The order matters: HealthzMiddleware answers before the host is checked, and

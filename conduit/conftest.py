@@ -11,6 +11,7 @@ from conduit.devices.cookies import DeviceCookie
 from conduit.devices.models import Device
 from conduit.groups.models import Group
 from conduit.players.models import Player
+from conduit.runs.models import Run
 
 
 @pytest.fixture
@@ -34,6 +35,17 @@ def session(device: Device, player: Player) -> Session:
         id=PrefixedId.generate(IdPrefix.SESSION),
         device=device,
         player=player,
+        started_at=timezone.now(),
+    )
+
+
+@pytest.fixture
+def run(session: Session) -> Run:
+    return Run.objects.create(
+        id=PrefixedId.generate(IdPrefix.RUN),
+        session=session,
+        game="tic-tac-toe",
+        version="v1.0.1",
         started_at=timezone.now(),
     )
 
