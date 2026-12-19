@@ -10,6 +10,7 @@ from conduit.groups.api.schemas.player_list_schema_outbound import (
 )
 from conduit.groups.api.schemas.player_schema_inbound import PlayerSchemaInbound
 from conduit.groups.api.schemas.player_schema_outbound import PlayerSchemaOutbound
+from conduit.groups.api.schemas.profile_schema_inbound import ProfileSchemaInbound
 
 __all__ = [
     "BaseDeviceSchema",
@@ -20,4 +21,5 @@ __all__ = [
     "PlayerListSchemaOutbound",
     "PlayerSchemaInbound",
     "PlayerSchemaOutbound",
+    "ProfileSchemaInbound",
 ]

@@ -7,9 +7,9 @@ from django.test import Client
 
 from conduit.core.errors import ErrorResponse
 from conduit.core.ids import IdPrefix, PrefixedId
-from conduit.groups.api import profile_api
 from conduit.groups.cookies import DeviceCookie
 from conduit.groups.models import Device, Group
+from conduit.groups.services import Profile
 
 
 @pytest.mark.django_db
@@ -67,7 +67,7 @@ class TestDevicesApi:
         response = lobby.get("/api/v1/profile")
 
         assert response.status_code == 401
-        assert response.json() == {"error": profile_api.NOBODY_PLAYING}
+        assert response.json() == {"error": Profile.NOBODY_PLAYING}
 
     def test_every_device_joins_the_same_group(
         self, lobby: Client, device_id: str

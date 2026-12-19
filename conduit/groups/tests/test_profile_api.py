@@ -8,21 +8,34 @@ from pytest_django import DjangoAssertNumQueries
 
 from conduit.core.errors import ErrorResponse
 from conduit.core.ids import IdPrefix, PrefixedId
-from conduit.groups.api import profile_api
 from conduit.groups.auth import DeviceAuth
-from conduit.groups.models import Device, Group, Player
+from conduit.groups.cookies import DeviceCookie
+from conduit.groups.models import Device, Group, Player, Session
+from conduit.groups.services import Profile
 
 
 @pytest.mark.django_db
 class TestProfileApi:
     PATH = "/api/v1/profile"
     NOT_JOINED = {"error": DeviceAuth.NOT_JOINED}
-    NOBODY_PLAYING = {"error": profile_api.NOBODY_PLAYING}
+    NOBODY_PLAYING = {"error": Profile.NOBODY_PLAYING}
 
     @staticmethod
     def start_playing(device: Device, player: Player) -> None:
         device.current_player = player
         device.save()
+
+    @staticmethod
+    def new_session_id() -> str:
+        return PrefixedId.generate(IdPrefix.SESSION)
+
+    @staticmethod
+    def pick(browser: Client, player_id: str, session_id: str) -> object:
+        return browser.put(
+            TestProfileApi.PATH,
+            data={"id": player_id, "session": session_id},
+            content_type="application/json",
+        )
 
     def test_returns_the_player_in_the_contracts_shape(
         self, as_device: Callable[[Device], Client], device: Device, player: Player
@@ -126,11 +139,11 @@ class TestProfileApi:
         with django_assert_num_queries(2):
             browser.get(self.PATH)
 
-    def test_takes_only_get(self, lobby: Client) -> None:
+    def test_doesnt_take_a_post(self, lobby: Client) -> None:
         response = lobby.post(self.PATH, data={}, content_type="application/json")
 
         assert response.status_code == 405
-        assert response["Allow"] == "GET"
+        assert set(response["Allow"].split(", ")) == {"GET", "PUT", "DELETE"}
         assert response.json() == {"error": ErrorResponse.default_message(405)}
 
     def test_a_trailing_slash_is_a_different_address(self, client: Client) -> None:
@@ -152,3 +165,187 @@ class TestProfileApi:
 
         assert response.status_code == 500
         assert response.json() == {"error": ErrorResponse.default_message(500)}
+
+    def test_picking_a_player_is_200_and_the_player(
+        self, as_device: Callable[[Device], Client], device: Device, player: Player
+    ) -> None:
+        response = self.pick(as_device(device), player.id, self.new_session_id())
+
+        assert response.status_code == 200
+        assert response.json() == {"id": player.id, "nickname": "Comet", "avatar": {}}
+
+    def test_picking_a_player_is_who_the_profile_then_returns(
+        self, as_device: Callable[[Device], Client], device: Device, player: Player
+    ) -> None:
+        browser = as_device(device)
+
+        self.pick(browser, player.id, self.new_session_id())
+
+        assert browser.get(self.PATH).json()["id"] == player.id
+
+    def test_picking_a_player_records_the_session(
+        self, as_device: Callable[[Device], Client], device: Device, player: Player
+    ) -> None:
+        session_id = self.new_session_id()
+
+        self.pick(as_device(device), player.id, session_id)
+
+        session = Session.objects.get()
+        assert (session.id, session.device, session.player) == (
+            session_id,
+            device,
+            player,
+        )
+
+    def test_picking_again_with_the_same_session_changes_nothing(
+        self, as_device: Callable[[Device], Client], device: Device, player: Player
+    ) -> None:
+        browser, session_id = as_device(device), self.new_session_id()
+        self.pick(browser, player.id, session_id)
+        first_start = Session.objects.get().started_at
+
+        response = self.pick(browser, player.id, session_id)
+
+        assert response.status_code == 200
+        assert Session.objects.get().started_at == first_start
+
+    def test_someone_else_picking_themselves_takes_over_the_device(
+        self,
+        as_device: Callable[[Device], Client],
+        device: Device,
+        player: Player,
+        group: Group,
+    ) -> None:
+        nova = Player.objects.create(group=group, nickname="Nova")
+        browser = as_device(device)
+        self.pick(browser, player.id, self.new_session_id())
+
+        self.pick(browser, nova.id, self.new_session_id())
+
+        assert browser.get(self.PATH).json()["nickname"] == "Nova"
+        assert Session.objects.count() == 2
+
+    def test_picking_a_player_keeps_the_devices_cookie_fresh(
+        self, as_device: Callable[[Device], Client], device: Device, player: Player
+    ) -> None:
+        response = self.pick(as_device(device), player.id, self.new_session_id())
+
+        cookie = response.cookies[settings.DEVICE_COOKIE_NAME]
+        assert DeviceCookie(cookie.value).device_id == device.id
+        assert cookie["max-age"] == settings.DEVICE_COOKIE_MAX_AGE.total_seconds()
+
+    def test_a_session_someone_else_used_is_422(
+        self,
+        as_device: Callable[[Device], Client],
+        device: Device,
+        player: Player,
+        group: Group,
+    ) -> None:
+        nova = Player.objects.create(group=group, nickname="Nova")
+        browser, session_id = as_device(device), self.new_session_id()
+        self.pick(browser, player.id, session_id)
+
+        response = self.pick(browser, nova.id, session_id)
+
+        assert response.status_code == 422
+        assert response.json() == {"error": Profile.SESSION_TAKEN}
+        assert browser.get(self.PATH).json()["id"] == player.id
+
+    def test_picking_another_groups_player_is_404(
+        self, as_device: Callable[[Device], Client], device: Device
+    ) -> None:
+        outsider = Player.objects.create(group=Group.objects.create(), nickname="Vega")
+
+        response = self.pick(as_device(device), outsider.id, self.new_session_id())
+
+        assert response.status_code == 404
+        assert not Session.objects.exists()
+
+    def test_a_pick_that_doesnt_match_is_422_and_says_why(
+        self, as_device: Callable[[Device], Client], device: Device, player: Player
+    ) -> None:
+        browser = as_device(device)
+        cases = [
+            ({"session": self.new_session_id()}, "id is missing"),
+            ({"id": player.id}, "session is missing"),
+            (
+                {"id": "Comet", "session": self.new_session_id()},
+                "“Comet” is not a player id",
+            ),
+            ({"id": player.id, "session": "first"}, "“first” is not a session id"),
+            ({"id": player.id, "session": player.id}, None),
+        ]
+
+        for body, sentence in cases:
+            response = browser.put(
+                self.PATH, data=body, content_type="application/json"
+            )
+
+            assert response.status_code == 422
+            assert sentence is None or response.json() == {"error": sentence}
+        assert browser.get(self.PATH).json() == self.NOBODY_PLAYING
+
+    def test_picking_needs_a_device_that_has_joined(
+        self, lobby: Client, player: Player
+    ) -> None:
+        response = self.pick(lobby, player.id, self.new_session_id())
+
+        assert response.status_code == 401
+        assert response.json() == self.NOT_JOINED
+
+    def test_picking_from_another_site_is_403(
+        self, client: Client, device: Device, player: Player
+    ) -> None:
+        client.cookies[settings.DEVICE_COOKIE_NAME] = DeviceCookie.for_device(
+            device.id
+        ).value
+
+        response = self.pick(client, player.id, self.new_session_id())
+
+        assert response.status_code == 403
+        device.refresh_from_db()
+        assert device.current_player is None
+
+    def test_stopping_is_204_and_then_nobody_is_playing(
+        self, as_device: Callable[[Device], Client], device: Device, player: Player
+    ) -> None:
+        browser = as_device(device)
+        self.pick(browser, player.id, self.new_session_id())
+
+        response = browser.delete(self.PATH)
+
+        assert response.status_code == 204
+        assert response.content == b""
+        assert browser.get(self.PATH).json() == self.NOBODY_PLAYING
+
+    def test_stopping_keeps_the_session_that_was_played(
+        self, as_device: Callable[[Device], Client], device: Device, player: Player
+    ) -> None:
+        browser = as_device(device)
+        self.pick(browser, player.id, self.new_session_id())
+
+        browser.delete(self.PATH)
+
+        assert Session.objects.count() == 1
+
+    def test_stopping_when_nobody_is_playing_is_still_204(
+        self, as_device: Callable[[Device], Client], device: Device
+    ) -> None:
+        assert as_device(device).delete(self.PATH).status_code == 204
+
+    def test_stopping_needs_a_device_that_has_joined(self, lobby: Client) -> None:
+        assert lobby.delete(self.PATH).status_code == 401
+
+    def test_stopping_from_another_site_is_403(
+        self, client: Client, device: Device, player: Player
+    ) -> None:
+        self.start_playing(device, player)
+        client.cookies[settings.DEVICE_COOKIE_NAME] = DeviceCookie.for_device(
+            device.id
+        ).value
+
+        response = client.delete(self.PATH)
+
+        assert response.status_code == 403
+        device.refresh_from_db()
+        assert device.current_player == player
