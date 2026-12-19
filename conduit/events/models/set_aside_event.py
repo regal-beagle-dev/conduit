@@ -12,3 +12,8 @@ class SetAsideEvent(TimeStampedModel):
 
     def __str__(self) -> str:
         return self.reason
+
+    @property
+    def event_id(self) -> str | None:
+        claimed = self.data.get("id") if isinstance(self.data, dict) else None
+        return claimed if isinstance(claimed, str) else None

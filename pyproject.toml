@@ -43,6 +43,8 @@ select = [
 ]
 # Django reads a Meta class's lists as they are, so they can't be the ClassVars RUF012 wants.
 ignore = ["RUF012"]
+# The contract's own example question is "7 × 8".
+allowed-confusables = ["×"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101", "S105", "S106"]
