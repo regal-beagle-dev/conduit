@@ -18,6 +18,7 @@ class TestArcadeApi:
         ("get", "/api/v1/profile"): "show_profile",
         ("put", "/api/v1/profile"): "start_playing",
         ("delete", "/api/v1/profile"): "stop_playing",
+        ("put", "/api/v1/sessions/{session_id}"): "record_session",
     }
     WRITES = ("put", "post", "patch", "delete")
     ERROR_SHAPE = "#/components/schemas/ErrorSchemaOutbound"

@@ -6,7 +6,7 @@ from django.utils import timezone
 from conduit.core.errors import ApiError, InvalidId
 from conduit.core.ids import IdPrefix, PrefixedId
 from conduit.core.models import Session
-from conduit.core.services import Profile
+from conduit.core.services import Profile, SessionRecorder
 from conduit.devices.models import Device
 from conduit.groups.models import Group
 from conduit.players.models import Player
@@ -85,7 +85,7 @@ class TestProfile:
         device.refresh_from_db()
         assert (refusal.value.status, refusal.value.message) == (
             422,
-            Profile.SESSION_TAKEN,
+            SessionRecorder.TAKEN,
         )
         assert device.current_player == player
         assert Session.objects.get().player == player

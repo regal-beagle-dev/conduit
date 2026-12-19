@@ -6,7 +6,7 @@ from django.test import Client
 
 from conduit.core.ids import IdPrefix, PrefixedId
 from conduit.core.models import Session
-from conduit.core.services import Profile
+from conduit.core.services import Profile, SessionRecorder
 from conduit.devices.auth import DeviceAuth
 from conduit.devices.cookies import DeviceCookie
 from conduit.devices.models import Device
@@ -114,7 +114,7 @@ class TestStartPlaying:
         response = self.pick(browser, nova.id, session_id)
 
         assert response.status_code == 422
-        assert response.json() == {"error": Profile.SESSION_TAKEN}
+        assert response.json() == {"error": SessionRecorder.TAKEN}
         assert browser.get(self.PATH).json()["id"] == player.id
 
     def test_picking_another_groups_player_is_404(
