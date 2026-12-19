@@ -142,8 +142,14 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   primary_key=True)`, with `auto=True` when the API makes the id and without it when a
   device does. Every model also lists `IdConstraint.for_prefix(...)` in its `Meta`, so the
   database checks the id too.
-- **Routes.** `config/api.py` adds each resource's `router` to the API. A route that
-  returns a status other than 200 returns `Status(201, thing)`.
+- **Routes.** `config/api.py` adds each app's `router` to the API. A route that returns a
+  status other than 200 returns `Status(201, thing)`.
+- **The API describes itself.** `/api/v1/openapi.json` and `/api/v1/docs` are generated
+  from the code and open to read, so they have to be accurate. Every route gives a
+  `summary` and declares its responses with `RouteResponses.of(status, body, errors=[...])`,
+  listing every error it can answer. Every schema field has a `description` and an
+  example. A router names its tag. `test_arcade_api.py` lists the routes that exist, so a
+  new route is added there too. The contract page still decides what the API should do.
 - **Errors.** Raise `ApiError(status, "a sentence a person can read")`. Every error under
   `/api/` leaves as `ErrorResponse`'s `{"error": ...}`, including ones Django or Ninja
   raise themselves. A schema's validator raises `ValueError` with its own sentence, and

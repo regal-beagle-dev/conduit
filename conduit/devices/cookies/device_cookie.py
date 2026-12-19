@@ -2,7 +2,7 @@ from typing import Self
 
 from django.conf import settings
 from django.core.signing import BadSignature, TimestampSigner
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpResponse
 
 from conduit.core.ids import IdPrefix, PrefixedId
 
@@ -17,10 +17,6 @@ class DeviceCookie:
     @classmethod
     def for_device(cls, device_id: str) -> Self:
         return cls(cls._signer().sign(device_id))
-
-    @classmethod
-    def from_request(cls, request: HttpRequest) -> Self:
-        return cls(request.COOKIES.get(settings.DEVICE_COOKIE_NAME))
 
     @property
     def device_id(self) -> str | None:

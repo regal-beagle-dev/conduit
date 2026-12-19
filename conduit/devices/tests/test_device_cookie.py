@@ -2,7 +2,6 @@ import pytest
 from django.conf import settings
 from django.core import signing
 from django.http import HttpResponse
-from django.test import RequestFactory
 from pytest_django import Settings
 
 from conduit.core.ids import IdPrefix, PrefixedId
@@ -31,16 +30,6 @@ class TestDeviceCookie:
     ) -> None:
         assert DeviceCookie.for_device(device_id).value.split(":")[0] == device_id
 
-    def test_is_read_from_the_request_by_its_configured_name(
-        self, rf: RequestFactory, device_id: str
-    ) -> None:
-        request = rf.get("/api/v1/profile")
-        request.COOKIES[settings.DEVICE_COOKIE_NAME] = DeviceCookie.for_device(
-            device_id
-        ).value
-
-        assert DeviceCookie.from_request(request).device_id == device_id
-
     def test_is_set_the_way_the_contract_says(self, device_id: str) -> None:
         response = HttpResponse()
 
@@ -63,11 +52,6 @@ class TestDeviceCookie:
         assert cookie["path"] == "/api/"
         assert cookie["max-age"] == settings.DEVICE_COOKIE_MAX_AGE.total_seconds()
         assert cookie["domain"] == ""
-
-    def test_names_no_device_when_the_request_has_no_cookie(
-        self, rf: RequestFactory
-    ) -> None:
-        assert DeviceCookie.from_request(rf.get("/api/v1/profile")).device_id is None
 
     @pytest.mark.parametrize("empty", [None, ""])
     def test_names_no_device_when_empty(self, empty: str | None) -> None:

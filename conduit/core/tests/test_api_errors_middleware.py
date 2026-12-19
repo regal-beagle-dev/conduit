@@ -81,12 +81,6 @@ class TestApiErrorsMiddleware:
     ) -> None:
         self.assert_is_the_contracts_error(client.get(path), 404)
 
-    @pytest.mark.parametrize("path", ["/api/v1/docs", "/api/v1/openapi.json"])
-    def test_ninjas_generated_documentation_is_off(
-        self, client: Client, path: str
-    ) -> None:
-        self.assert_is_the_contracts_error(client.get(path), 404)
-
     def test_a_host_the_api_doesnt_answer_to_is_a_contract_400(
         self, client: Client
     ) -> None:

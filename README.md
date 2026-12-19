@@ -18,6 +18,10 @@ is the contract: it changes first, and this code follows.
 
 Sessions, runs, events, saves, reports and leaderboards are still to come.
 
+The API describes itself. `/api/v1/openapi.json` is an OpenAPI description generated from
+the running code, open to anything that asks, and `/api/v1/docs` is a page for reading it.
+The page loads its viewer from a CDN, so it needs the internet; the description doesn't.
+
 ## Run it
 
 You need [uv](https://docs.astral.sh/uv/) and Docker.

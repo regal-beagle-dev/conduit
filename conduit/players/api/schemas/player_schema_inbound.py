@@ -7,7 +7,16 @@ from conduit.players.models import Player
 
 
 class PlayerSchemaInbound(BasePlayerSchema):
-    avatar: dict[str, Any] = Field(default_factory=dict)
+    nickname: str = Field(
+        description="1 to 20 characters once the space around it is trimmed",
+        examples=["Comet"],
+        json_schema_extra={"minLength": 1, "maxLength": Player.NICKNAME_MAX_LENGTH},
+    )
+    avatar: dict[str, Any] = Field(
+        default_factory=dict,
+        description="Leave it out, or send {}. Nothing else is accepted yet",
+        examples=[{}],
+    )
 
     @field_validator("nickname")
     @classmethod

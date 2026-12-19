@@ -1,5 +1,12 @@
+from pydantic import Field
+
+from conduit.core.ids import IdPrefix, PrefixedId
 from conduit.players.api.schemas.base_player_schema import BasePlayerSchema
 
 
 class PlayerSchemaOutbound(BasePlayerSchema):
-    id: str
+    id: str = Field(
+        description="The player's id, made by the API",
+        examples=["plr_2EPRDw3pe1X3GnxBfUpHgo30"],
+        pattern=PrefixedId.database_pattern(IdPrefix.PLAYER),
+    )
