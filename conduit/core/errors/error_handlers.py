@@ -4,9 +4,12 @@ from ninja.errors import HttpError, ValidationError
 
 from conduit.core.errors.api_error import ApiError
 from conduit.core.errors.error_response import ErrorResponse
+from conduit.core.errors.validation_sentence import ValidationSentence
 
 
 class ErrorHandlers:
+    NINJAS_STATUS_FOR_AN_UNREADABLE_BODY = 400
+
     def __init__(self, api: NinjaAPI) -> None:
         self.api = api
 
@@ -20,8 +23,10 @@ class ErrorHandlers:
     def api_error(request: HttpRequest, error: ApiError) -> ErrorResponse:
         return ErrorResponse(error.status, error.message)
 
-    @staticmethod
-    def ninja_error(request: HttpRequest, error: HttpError) -> ErrorResponse:
+    @classmethod
+    def ninja_error(cls, request: HttpRequest, error: HttpError) -> ErrorResponse:
+        if error.status_code == cls.NINJAS_STATUS_FOR_AN_UNREADABLE_BODY:
+            return ErrorResponse(422, ValidationSentence.NOT_JSON)
         return ErrorResponse(error.status_code)
 
     @staticmethod
@@ -30,4 +35,4 @@ class ErrorHandlers:
 
     @staticmethod
     def invalid_request(request: HttpRequest, error: ValidationError) -> ErrorResponse:
-        return ErrorResponse(422)
+        return ErrorResponse(422, str(ValidationSentence(error.errors)))

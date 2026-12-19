@@ -6,7 +6,12 @@ from django.test import RequestFactory
 from ninja import NinjaAPI
 from ninja.errors import AuthenticationError, HttpError, ValidationError
 
-from conduit.core.errors import ApiError, ErrorHandlers, ErrorResponse
+from conduit.core.errors import (
+    ApiError,
+    ErrorHandlers,
+    ErrorResponse,
+    ValidationSentence,
+)
 
 
 class TestErrorHandlers:
@@ -40,13 +45,34 @@ class TestErrorHandlers:
             "error": ErrorResponse.default_message(404)
         }
 
+    def test_a_request_that_doesnt_match_says_what_is_wrong(
+        self, api: NinjaAPI, request_: HttpRequest
+    ) -> None:
+        missing_nickname = ValidationError(
+            [{"type": "missing", "loc": ("body", "payload", "nickname"), "msg": ""}]
+        )
+
+        response = api.on_exception(request_, missing_nickname)
+
+        assert response.status_code == 422
+        assert json.loads(response.content) == {"error": "nickname is missing"}
+
+    def test_a_body_ninja_cant_read_is_a_request_that_doesnt_match(
+        self, api: NinjaAPI, request_: HttpRequest
+    ) -> None:
+        response = api.on_exception(
+            request_, HttpError(400, "Cannot parse request body")
+        )
+
+        assert response.status_code == 422
+        assert json.loads(response.content) == {"error": ValidationSentence.NOT_JSON}
+
     @pytest.mark.parametrize(
         ("error", "status"),
         [
             (AuthenticationError(), 401),
             (HttpError(403, "CSRF check Failed"), 403),
             (Http404("No Player matches the given query."), 404),
-            (ValidationError([{"loc": ["body", "nickname"], "msg": "missing"}]), 422),
         ],
     )
     def test_an_error_ninja_or_django_raised_gets_our_sentence_not_theirs(
