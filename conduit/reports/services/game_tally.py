@@ -1,6 +1,5 @@
 from conduit.events.models import Event
-from conduit.events.services import RunState
-from conduit.reports.services.finish_reading import FinishReading
+from conduit.events.services import FinishReading, RunState
 from conduit.runs.models import Run
 
 

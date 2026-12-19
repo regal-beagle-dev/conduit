@@ -1,6 +1,6 @@
 import pytest
 
-from conduit.reports.services import FinishReading
+from conduit.events.services import FinishReading
 
 
 class TestFinishReading:

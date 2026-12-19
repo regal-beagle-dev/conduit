@@ -3,9 +3,8 @@ from datetime import datetime
 from functools import cached_property
 
 from conduit.events.models import Event
-from conduit.events.services import RunStatus
+from conduit.events.services import AnswerReading, RunStatus
 from conduit.players.models import Player
-from conduit.reports.services.answer_reading import AnswerReading
 from conduit.reports.services.game_tally import GameTally
 from conduit.reports.services.report_period import ReportPeriod
 from conduit.reports.services.skill_tally import SkillTally

@@ -2,7 +2,7 @@ from typing import Any
 
 import pytest
 
-from conduit.reports.services import AnswerReading
+from conduit.events.services import AnswerReading
 
 
 class TestAnswerReading:

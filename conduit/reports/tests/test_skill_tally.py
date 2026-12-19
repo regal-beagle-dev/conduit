@@ -1,6 +1,7 @@
 from typing import Any
 
-from conduit.reports.services import AnswerReading, MissedQuestion, SkillTally
+from conduit.events.services import AnswerReading
+from conduit.reports.services import MissedQuestion, SkillTally
 
 
 class TestSkillTally:

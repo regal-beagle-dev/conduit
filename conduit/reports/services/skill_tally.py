@@ -3,7 +3,7 @@ from collections import Counter, defaultdict
 from statistics import median
 from typing import Any
 
-from conduit.reports.services.answer_reading import AnswerReading
+from conduit.events.services import AnswerReading
 from conduit.reports.services.missed_question import MissedQuestion
 
 
