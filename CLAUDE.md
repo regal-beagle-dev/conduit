@@ -129,9 +129,12 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   - `conduit/devices/`: devices, the cookie, joining, and working out which device is
     calling.
   - `conduit/runs/`: runs, one game played once within a session.
+  - `conduit/events/`: what happened during a run, the set-aside pile, and whether a run
+    is complete.
 - `groups`, `players` and `devices` depend on each other in that order and import only
   core's lower layer. Core's upper layer imports their models. Nothing in core's lower
-  layer may import an app, or the imports loop. `runs` sits above all of them.
+  layer may import an app, or the imports loop. `runs` sits above all of them, and
+  `events` above `runs`.
 - `play_through/` is the script that plays through the API over HTTP. It imports nothing
   from `conduit/`, uses only the standard library, and gains each stage's calls.
 - Tests sit in each app's `tests/`. Shared fixtures are in `conduit/conftest.py`.
@@ -170,6 +173,14 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
 - **Things a device sends** are recorded by a `…Recorder` service with `get_or_create`
   on the device-made id, so a repeat changes nothing. A repeat that names a different
   parent is a 422.
+- **Events are taken as they come.** `Event.data` holds the whole event as it was sent,
+  and only its id, seq, time and type are checked, by `EventEnvelope`. Never validate what
+  else an event carries, and never keep a list of allowed types or skills. Anything that
+  reads an event's data later has to cope with whatever is there.
+- **Set aside means kept.** An event that can't be filed goes to `SetAsideEvent` with the
+  reason. Nothing a device sends is ever dropped.
+- **A run's state** comes from `RunStatus(run).state()`, worked out when asked and never
+  stored, so a late event changes it.
 - **Writes.** `ATOMIC_REQUESTS` is off on purpose: Ninja turns an exception into a response
   inside the view, so Django would commit a half-finished write. Code that writes opens its
   own `transaction.atomic()`.
@@ -212,3 +223,14 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
 - A game is any name of lowercase letters, digits and hyphens, up to 63 characters. The
   API keeps no list of games. A version is any text that isn't blank.
 - A run's `room` has to be null for now. It will probably become an object, not an id.
+- Events are agnostic. A game may send any type, any skill and any extra data without
+  declaring it, and the API keeps all of it. This replaces three things on the contract
+  page: "there are three types", "a new skill goes on this list before a game sends it",
+  and the example of an event set aside because `ms` wasn't a whole number.
+- An event still needs an id, a seq, an `at` and a type. One without them, a different
+  event under a used id, and a second event on a taken seq are set aside, which means
+  kept with the reason. An exact repeat counts as accepted.
+- More than 100 events, or a body over one megabyte, is a 413. Events for a run the API
+  doesn't have are a 404 that names the run.
+- A run with a missing seq is incomplete however long it has been silent, and a run with
+  a finish and a gap is incomplete, never won.
