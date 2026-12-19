@@ -1,7 +1,10 @@
+from datetime import timedelta
+
 import pytest
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
+from django.utils import timezone
 
 from conduit.core.ids import IdPrefix, PrefixedId
 from conduit.groups.models import Device, Group, Player
@@ -14,6 +17,34 @@ class TestDevice:
 
     def test_starts_with_nobody_playing(self, device: Device) -> None:
         assert device.current_player is None
+
+    def test_starts_without_a_name(self, device: Device) -> None:
+        assert device.name == ""
+
+    def test_is_called_by_its_name_once_it_has_one(self, device: Device) -> None:
+        assert str(device) == device.id
+
+        device.name = "kitchen laptop"
+
+        assert str(device) == "kitchen laptop"
+
+    def test_has_been_seen_as_soon_as_it_exists(self, device: Device) -> None:
+        assert timezone.now() - device.last_seen_at < timedelta(seconds=5)
+
+    def test_marking_it_seen_moves_only_when_it_was_last_seen(
+        self, device: Device
+    ) -> None:
+        long_ago = timezone.now() - timedelta(days=30)
+        Device.objects.filter(pk=device.pk).update(
+            last_seen_at=long_ago, updated_at=long_ago
+        )
+        device.refresh_from_db()
+
+        device.mark_seen()
+
+        device.refresh_from_db()
+        assert timezone.now() - device.last_seen_at < timedelta(seconds=5)
+        assert device.updated_at == long_ago
 
     def test_cleaning_refuses_an_id_that_isnt_a_device_id(self, group: Group) -> None:
         device = Device(id=PrefixedId.generate(IdPrefix.PLAYER), group=group)

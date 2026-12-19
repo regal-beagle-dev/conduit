@@ -113,7 +113,7 @@ class TestProfileApi:
 
         assert as_device(their_device).get(self.PATH).json() == self.NOBODY_PLAYING
 
-    def test_takes_one_query(
+    def test_takes_one_query_to_find_the_device_and_one_to_mark_it_seen(
         self,
         as_device: Callable[[Device], Client],
         device: Device,
@@ -123,7 +123,7 @@ class TestProfileApi:
         self.start_playing(device, player)
         browser = as_device(device)
 
-        with django_assert_num_queries(1):
+        with django_assert_num_queries(2):
             browser.get(self.PATH)
 
     def test_takes_only_get(self, lobby: Client) -> None:

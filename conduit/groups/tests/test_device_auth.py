@@ -1,9 +1,11 @@
 from collections.abc import Callable
+from datetime import timedelta
 
 import pytest
 from django.conf import settings
 from django.http import HttpRequest
 from django.test import RequestFactory
+from django.utils import timezone
 from pytest_django import DjangoAssertNumQueries
 
 from conduit.core.errors import ApiError
@@ -47,7 +49,7 @@ class TestDeviceAuth:
 
         assert DeviceAuth()(request) == device
 
-    def test_loads_who_is_playing_in_the_same_query(
+    def test_loads_who_is_playing_along_with_the_device(
         self,
         device: Device,
         player: Player,
@@ -58,8 +60,19 @@ class TestDeviceAuth:
         device.save()
         request = request_with_cookie(DeviceCookie.for_device(device.id).value)
 
-        with django_assert_num_queries(1):
+        with django_assert_num_queries(2):
             assert DeviceAuth()(request).current_player == player
+
+    def test_marks_the_device_as_seen(
+        self, device: Device, request_with_cookie: Callable[[str], HttpRequest]
+    ) -> None:
+        long_ago = timezone.now() - timedelta(days=30)
+        Device.objects.filter(pk=device.pk).update(last_seen_at=long_ago)
+
+        DeviceAuth()(request_with_cookie(DeviceCookie.for_device(device.id).value))
+
+        device.refresh_from_db()
+        assert timezone.now() - device.last_seen_at < timedelta(seconds=5)
 
     def test_refuses_a_request_with_no_cookie(self, rf: RequestFactory) -> None:
         self.assert_refused(rf.get("/api/v1/profile"))

@@ -13,6 +13,7 @@ class DeviceAuth:
         device = self._find(device_id) if device_id else None
         if device is None:
             raise ApiError(401, self.NOT_JOINED)
+        device.mark_seen()
         return device
 
     @staticmethod
