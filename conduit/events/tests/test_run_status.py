@@ -1,0 +1,148 @@
+from datetime import datetime, timedelta
+
+import pytest
+from django.utils import timezone
+
+from conduit.core.ids import IdPrefix, PrefixedId
+from conduit.events.models import Event, SetAsideEvent
+from conduit.events.services import RunState, RunStatus
+from conduit.runs.models import Run
+
+
+@pytest.mark.django_db
+class TestRunStatus:
+    @pytest.fixture
+    def began(self, run: Run) -> datetime:
+        return run.started_at
+
+    @staticmethod
+    def happened(run: Run, seq: int, kind: str = "level", minutes: int = 0) -> Event:
+        return Event.objects.create(
+            id=PrefixedId.generate(IdPrefix.EVENT),
+            run=run,
+            seq=seq,
+            at=run.started_at + timedelta(minutes=minutes),
+            type=kind,
+            data={},
+        )
+
+    def test_a_run_that_just_started_is_being_played(
+        self, run: Run, began: datetime
+    ) -> None:
+        assert RunStatus(run).state(began + timedelta(minutes=1)) == RunState.PLAYING
+
+    def test_a_run_with_every_seq_and_no_finish_yet_is_being_played(
+        self, run: Run, began: datetime
+    ) -> None:
+        self.happened(run, 1)
+        self.happened(run, 2, minutes=5)
+
+        assert RunStatus(run).state(began + timedelta(minutes=10)) == RunState.PLAYING
+
+    def test_a_run_with_a_finish_and_every_seq_up_to_it_is_complete(
+        self, run: Run
+    ) -> None:
+        self.happened(run, 1)
+        self.happened(run, 2)
+        self.happened(run, 3, kind="finish")
+
+        assert RunStatus(run).state() == RunState.COMPLETE
+
+    def test_a_run_that_is_only_a_finish_is_complete(self, run: Run) -> None:
+        self.happened(run, 1, kind="finish")
+
+        assert RunStatus(run).state() == RunState.COMPLETE
+
+    def test_a_run_with_a_finish_but_a_seq_missing_is_incomplete(
+        self, run: Run
+    ) -> None:
+        self.happened(run, 1)
+        self.happened(run, 3, kind="finish")
+
+        assert RunStatus(run).state() == RunState.INCOMPLETE
+
+    def test_a_run_missing_a_seq_is_incomplete_before_any_finish(
+        self, run: Run, began: datetime
+    ) -> None:
+        self.happened(run, 1)
+        self.happened(run, 3)
+
+        assert RunStatus(run).state(began + timedelta(minutes=1)) == (
+            RunState.INCOMPLETE
+        )
+
+    def test_a_run_missing_a_seq_stays_incomplete_however_long_it_is_silent(
+        self, run: Run, began: datetime
+    ) -> None:
+        self.happened(run, 2)
+
+        assert RunStatus(run).state(began + timedelta(days=3)) == RunState.INCOMPLETE
+
+    def test_a_run_with_no_finish_is_abandoned_after_30_minutes_of_silence(
+        self, run: Run, began: datetime
+    ) -> None:
+        self.happened(run, 1, minutes=10)
+
+        still_playing = RunStatus(run).state(began + timedelta(minutes=39))
+        abandoned = RunStatus(run).state(began + timedelta(minutes=40))
+
+        assert (still_playing, abandoned) == (RunState.PLAYING, RunState.ABANDONED)
+
+    def test_a_run_with_no_events_is_abandoned_30_minutes_after_it_started(
+        self, run: Run, began: datetime
+    ) -> None:
+        assert RunStatus(run).state(began + timedelta(minutes=30)) == (
+            RunState.ABANDONED
+        )
+
+    def test_silence_goes_by_when_things_happened_not_when_they_arrived(
+        self, run: Run
+    ) -> None:
+        Run.objects.filter(pk=run.pk).update(
+            started_at=timezone.now() - timedelta(days=3)
+        )
+        run.refresh_from_db()
+        arrived_just_now = self.happened(run, 1, minutes=5)
+
+        assert timezone.now() - arrived_just_now.created_at < timedelta(seconds=5)
+        assert RunStatus(run).state() == RunState.ABANDONED
+
+    def test_a_late_finish_turns_an_abandoned_run_complete(
+        self, run: Run, began: datetime
+    ) -> None:
+        self.happened(run, 1)
+        much_later = began + timedelta(days=3)
+        assert RunStatus(run).state(much_later) == RunState.ABANDONED
+
+        self.happened(run, 2, kind="finish", minutes=4)
+
+        assert RunStatus(run).state(much_later) == RunState.COMPLETE
+
+    def test_a_late_event_that_fills_the_gap_turns_an_incomplete_run_complete(
+        self, run: Run
+    ) -> None:
+        self.happened(run, 1)
+        self.happened(run, 3, kind="finish")
+        assert RunStatus(run).state() == RunState.INCOMPLETE
+
+        self.happened(run, 2)
+
+        assert RunStatus(run).state() == RunState.COMPLETE
+
+    def test_an_event_that_was_set_aside_does_not_fill_its_seq(self, run: Run) -> None:
+        self.happened(run, 1)
+        SetAsideEvent.objects.create(
+            run=run, data={"seq": 2, "type": "level"}, reason="id must be an event id"
+        )
+        self.happened(run, 3, kind="finish")
+
+        assert RunStatus(run).state() == RunState.INCOMPLETE
+
+    def test_only_the_seqs_up_to_the_finish_decide_whether_it_is_complete(
+        self, run: Run
+    ) -> None:
+        self.happened(run, 1)
+        self.happened(run, 2, kind="finish")
+        self.happened(run, 4)
+
+        assert RunStatus(run).state() == RunState.COMPLETE
