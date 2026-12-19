@@ -1,0 +1,125 @@
+from collections.abc import Callable
+
+import pytest
+from django.test import Client
+
+from conduit.core.ids import IdPrefix, PrefixedId
+from conduit.devices.models import Device
+from conduit.groups.models import Group
+from conduit.players.models import Player
+from conduit.players.services import PlayerRoster
+
+
+@pytest.mark.django_db
+class TestChangePlayer:
+    @pytest.fixture
+    def another_groups_player(self) -> Player:
+        return Player.objects.create(group=Group.objects.create(), nickname="Vega")
+
+    @staticmethod
+    def path_for(player_id: str) -> str:
+        return f"/api/v1/players/{player_id}"
+
+    @staticmethod
+    def change(browser: Client, player_id: str, body: object) -> object:
+        return browser.patch(
+            TestChangePlayer.path_for(player_id),
+            data=body,
+            content_type="application/json",
+        )
+
+    def test_changing_returns_the_player_as_it_now_is(
+        self, as_device: Callable[[Device], Client], device: Device, player: Player
+    ) -> None:
+        response = self.change(as_device(device), player.id, {"nickname": " Nova "})
+
+        assert response.status_code == 200
+        assert response.json() == {"id": player.id, "nickname": "Nova", "avatar": {}}
+        player.refresh_from_db()
+        assert player.nickname == "Nova"
+
+    @pytest.mark.parametrize("body", [{}, {"avatar": {}}])
+    def test_changing_leaves_alone_what_it_isnt_given(
+        self,
+        as_device: Callable[[Device], Client],
+        device: Device,
+        player: Player,
+        body: dict[str, object],
+    ) -> None:
+        response = self.change(as_device(device), player.id, body)
+
+        assert response.status_code == 200
+        assert response.json() == {"id": player.id, "nickname": "Comet", "avatar": {}}
+
+    @pytest.mark.parametrize(
+        ("body", "sentence"),
+        [
+            ({"nickname": None}, "nickname must be text"),
+            ({"nickname": ""}, "nickname must be 1 to 20 characters"),
+            ({"avatar": None}, "avatar must be {}"),
+            ({"avatar": {"hat": "wizard"}}, "avatar must be {}"),
+        ],
+    )
+    def test_a_change_that_doesnt_match_is_422_and_says_why(
+        self,
+        as_device: Callable[[Device], Client],
+        device: Device,
+        player: Player,
+        body: dict[str, object],
+        sentence: str,
+    ) -> None:
+        response = self.change(as_device(device), player.id, body)
+
+        assert response.status_code == 422
+        assert response.json() == {"error": sentence}
+
+    def test_changing_to_a_nickname_someone_has_is_422(
+        self,
+        as_device: Callable[[Device], Client],
+        device: Device,
+        player: Player,
+        group: Group,
+    ) -> None:
+        nova = Player.objects.create(group=group, nickname="Nova")
+
+        response = self.change(as_device(device), nova.id, {"nickname": "COMET"})
+
+        assert response.status_code == 422
+        assert response.json() == {"error": PlayerRoster.NICKNAME_TAKEN}
+
+    def test_changing_another_groups_player_is_404(
+        self,
+        as_device: Callable[[Device], Client],
+        device: Device,
+        another_groups_player: Player,
+    ) -> None:
+        response = self.change(
+            as_device(device), another_groups_player.id, {"nickname": "Mine"}
+        )
+
+        assert response.status_code == 404
+        another_groups_player.refresh_from_db()
+        assert another_groups_player.nickname == "Vega"
+
+    def test_changing_a_player_that_doesnt_exist_is_404(
+        self, as_device: Callable[[Device], Client], device: Device
+    ) -> None:
+        nobody = PrefixedId.generate(IdPrefix.PLAYER)
+
+        response = self.change(as_device(device), nobody, {"nickname": "Nova"})
+
+        assert response.status_code == 404
+        assert "error" in response.json()
+
+    def test_changing_with_an_id_that_isnt_a_player_id_is_422(
+        self, as_device: Callable[[Device], Client], device: Device
+    ) -> None:
+        response = self.change(as_device(device), device.id, {"nickname": "Nova"})
+
+        assert response.status_code == 422
+        assert response.json() == {"error": f"“{device.id}” is not a player id"}
+
+    def test_changing_needs_a_device_that_has_joined(
+        self, lobby: Client, player: Player
+    ) -> None:
+        assert self.change(lobby, player.id, {"nickname": "Nova"}).status_code == 401

@@ -35,7 +35,7 @@ beside this one:
   re-exports its classes, so callers write `from conduit.core.constraints import
   IdConstraint`.
 - **Classes over functions.** A free function is for where a framework is built around
-  them: a Ninja call, a pytest fixture, gunicorn's hook, Django's `manage.py`.
+  them: a Ninja route, a pytest fixture, gunicorn's hook, Django's `manage.py`.
 - **SOLID.** Small classes with one job, depending on each other through their public
   methods.
 - **Ruff** formats and lints, at 88 columns. Django conventions. Type hints on everything
@@ -48,19 +48,25 @@ These were chosen on purpose. Follow them, and ask before changing one.
 - **One app per concept**, and only shared code in `core`. A new concept gets a new app.
 - **One package per kind of class** inside each app: `models/`, `managers/`, `services/`,
   `auth/`, `cookies/`, `api/` and so on.
-- **Calls are plain functions**, one module per resource in the app's `api/` package
-  (`api/profile_api.py`), each with its own Ninja `router`. A call is a few lines: it reads
-  the request, hands off to a class, and returns. Logic never lives in the call.
+- **Every app's API has the same two packages**, `api/routes/` and `api/schemas/`.
+- **A route is one plain function in its own file**, named after it and filed under its
+  resource: `api/routes/devices/join_device.py` holds `join_device`. The file shows the
+  method, the path and the response, so a route is found by its name. Each resource
+  folder has a `router.py` with its Ninja router, and its `__init__.py` imports the
+  routes so they register.
+- **A route is a few lines**: it reads the request, hands off to a class, and returns.
+  Logic never lives in the route.
 - **Logic lives in `services/`**, one class per job: `DeviceRegistry` joins a device,
   `PlayerRoster` adds and changes players, `Profile` says who is playing. A service raises
   `ApiError` for anything the caller should see.
-- **Schemas live under the calls**, in `api/schemas/`, three to a resource:
-  `Base<Thing>Schema` holds the fields both directions share, `<Thing>SchemaOutbound` is
-  what a call returns, and `<Thing>SchemaInbound` is what a call accepts. Add the inbound
-  one with the first call that takes a body.
+- **Schemas are three to a resource**: `Base<Thing>Schema` holds the fields both
+  directions share, `<Thing>SchemaOutbound` is what a route returns, and
+  `<Thing>SchemaInbound` is what a route accepts. Add the inbound one with the first
+  route that takes a body.
 - **`IdConstraint.for_prefix` returns a plain `CheckConstraint`**, not a subclass.
   Migrations then record the pattern itself, so changing it produces a new migration.
-- **Tests are one `Test…` class per file**, named after the class or module under test.
+- **Tests are one `Test…` class per file**, named after the class or route under test:
+  `test_join_device.py` holds `TestJoinDevice`.
 
 ## Branches and commits
 
@@ -120,16 +126,16 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   primary_key=True)`, with `auto=True` when the API makes the id and without it when a
   device does. Every model also lists `IdConstraint.for_prefix(...)` in its `Meta`, so the
   database checks the id too.
-- **Calls.** `config/api.py` adds each resource's `router` to the API. A call that returns
-  a status other than 200 returns `Status(201, thing)`.
+- **Routes.** `config/api.py` adds each resource's `router` to the API. A route that
+  returns a status other than 200 returns `Status(201, thing)`.
 - **Errors.** Raise `ApiError(status, "a sentence a person can read")`. Every error under
   `/api/` leaves as `ErrorResponse`'s `{"error": ...}`, including ones Django or Ninja
   raise themselves. A schema's validator raises `ValueError` with its own sentence, and
   `ValidationSentence` writes the rest.
-- **Who is calling.** A router takes `auth=DeviceAuth()`, and a call reads the device from
+- **Who is calling.** A router takes `auth=DeviceAuth()`, and a route reads the device from
   `request.auth`. `DeviceCookie` holds only a signed device id; who is playing is
   `Device.current_player`. Only `GET /profile` needs someone to be playing.
-- **What a call can reach.** `GroupDevices(request.auth.group_id)` and `GroupPlayers(...)`
+- **What a route can reach.** `GroupDevices(request.auth.group_id)` and `GroupPlayers(...)`
   list and find things in the caller's group and nothing else: 422 for an id of the wrong
   kind, 404 for anything missing or in another group. Each is a `GroupScope` from `core`,
   and a new kind of thing gets its own.
