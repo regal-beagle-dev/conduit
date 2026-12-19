@@ -1,0 +1,58 @@
+# conduit
+
+The arcade's API: players, sessions, saves and results.
+
+What it does is written down in the arcade repository, in
+[`docs/api.md`](https://github.com/regal-beagle-dev/arcade/blob/main/docs/api.md). That page
+is the contract: it changes first, and this code follows.
+
+## What works so far
+
+- `GET /healthz` is 200 when the API can reach its database and 503 when it can't.
+- `GET /api/v1/profile` returns who is playing on the device that asks, or 401.
+
+Nothing issues the device's cookie yet, so only the tests can get a 200 from `/profile`.
+
+## Run it
+
+You need [uv](https://docs.astral.sh/uv/) and Docker.
+
+```sh
+docker compose up -d --wait         # Postgres, for development and the tests
+uv run python manage.py migrate
+uv run python manage.py runserver 8080
+```
+
+## Check it
+
+```sh
+uv run pytest
+uv run ruff check && uv run ruff format --check
+```
+
+## The container
+
+One image, serving on port 8080 as user 10001. When it starts it brings the database up to
+date with `migrate`, then serves.
+
+```sh
+docker build -t conduit:dev .
+bin/smoke-image conduit:dev         # runs the image against its own Postgres and checks it
+```
+
+Every setting comes from the environment:
+
+| Variable | Needed | What it is |
+|---|---|---|
+| `DJANGO_SECRET_KEY` | yes | A long random string. It signs each device's cookie, so changing it makes every device join again |
+| `DATABASE_URL` | yes | `postgres://user:password@host:5432/name`. Percent-encode any odd characters in the password |
+| `DJANGO_ALLOWED_HOSTS` | yes | The host names the API answers to, separated by commas: `arcade.regalbeagle.dev` |
+| `DJANGO_LOG_LEVEL` | no | How much to log. `INFO` unless set |
+| `WEB_CONCURRENCY` | no | How many worker processes. 2 unless set |
+| `GUNICORN_CMD_ARGS` | no | Any other [gunicorn option](https://docs.gunicorn.org/en/stable/settings.html) |
+
+`/healthz` answers whatever host name it is called by, so a probe can call the container by
+its address. If the database takes a query and never answers, `/healthz` waits with it, and
+the probe's own timeout is what counts that as a failure.
+
+A tag such as `v1.0.0` publishes `ghcr.io/regal-beagle-dev/conduit:v1.0.0`.
