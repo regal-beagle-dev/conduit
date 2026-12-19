@@ -58,7 +58,8 @@ Claude Docs, so read them with the Claude Docs connector, not a web fetch.
 
 These were chosen on purpose. Follow them, and ask before changing one.
 
-- **One app per concept**, and only shared code in `core`. A new concept gets a new app.
+- **One app per concept**, with shared code and who is playing in `core`. A new concept
+  gets a new app.
 - **One package per kind of class** inside each app: `models/`, `managers/`, `services/`,
   `auth/`, `cookies/`, `api/` and so on.
 - **Every app's API has the same two packages**, `api/routes/` and `api/schemas/`.
@@ -116,18 +117,20 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
 
 - `config/` holds the settings (`base`, `local`, `test`, `production`), `urls.py`, and
   `api.py`, which joins each app's routers into the API at `/api/v1/`.
-- `conduit/core/` holds only what every app uses, and has no tables: `ids/`, `fields/`,
-  `constraints/`, `models/` (abstract only), `errors/`, `middleware/`, `services/`,
-  `views/`, `probes/`, `times/` and `log_filters/`.
-- Every concept has its own app, so each can grow on its own:
+- `conduit/core/` holds two layers. The lower one is what every app builds on: `ids/`,
+  `fields/`, `constraints/`, the abstract `TimeStampedModel`, `errors/`, `middleware/`,
+  `views/`, `probes/`, `times/`, `log_filters/` and `GroupScope`. The upper one is who is
+  playing: the `Session` model, the `Profile` service, and the profile routes in `api/`.
+- Every other concept has its own app, so each can grow on its own:
   - `conduit/users/`: adults, who sign in to the admin page. An adult is a plain Django
     admin user with a `usr_` id.
   - `conduit/groups/`: the group, and the rule that there is one.
   - `conduit/players/`: players, and adding and changing them.
   - `conduit/devices/`: devices, the cookie, joining, and working out which device is
     calling.
-  - `conduit/play/`: who is playing and their sessions. Runs and events will go here.
-- An app depends only on the ones above it in that list.
+- `groups`, `players` and `devices` depend on each other in that order and import only
+  core's lower layer. Core's upper layer imports their models. Nothing in core's lower
+  layer may import an app, or the imports loop.
 - `play_through/` is the script that plays through the API over HTTP. It imports nothing
   from `conduit/`, uses only the standard library, and gains each stage's calls.
 - Tests sit in each app's `tests/`. Shared fixtures are in `conduit/conftest.py`.

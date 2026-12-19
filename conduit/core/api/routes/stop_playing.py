@@ -1,8 +1,8 @@
 from django.http import HttpRequest
 from ninja import Status
 
-from conduit.play.api.routes.router import router
-from conduit.play.services import Profile
+from conduit.core.api.routes.router import router
+from conduit.core.services import Profile
 
 
 @router.delete("/profile", response={204: None})

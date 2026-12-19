@@ -1,8 +1,8 @@
 from ninja import NinjaAPI
 
+from conduit.core.api import routes as profile
 from conduit.core.errors import ErrorHandlers
 from conduit.devices.api import routes as devices
-from conduit.play.api import routes as profile
 from conduit.players.api import routes as players
 
 # The contract page is the API's only description, so Ninja's generated one is off.

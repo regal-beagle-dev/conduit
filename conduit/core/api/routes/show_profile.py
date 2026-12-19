@@ -1,7 +1,7 @@
 from django.http import HttpRequest
 
-from conduit.play.api.routes.router import router
-from conduit.play.services import Profile
+from conduit.core.api.routes.router import router
+from conduit.core.services import Profile
 from conduit.players.api.schemas import PlayerSchemaOutbound
 from conduit.players.models import Player
 

@@ -5,10 +5,10 @@ from django.utils import timezone
 
 from conduit.core.errors import ApiError, InvalidId
 from conduit.core.ids import IdPrefix, PrefixedId
+from conduit.core.models import Session
+from conduit.core.services import Profile
 from conduit.devices.models import Device
 from conduit.groups.models import Group
-from conduit.play.models import Session
-from conduit.play.services import Profile
 from conduit.players.models import Player
 
 

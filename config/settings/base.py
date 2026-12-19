@@ -19,11 +19,11 @@ APPEND_SLASH = False
 INSTALLED_APPS = [
     "django.contrib.auth",
     "django.contrib.contenttypes",
+    "conduit.core",
     "conduit.users",
     "conduit.groups",
     "conduit.players",
     "conduit.devices",
-    "conduit.play",
 ]
 
 # The order matters: HealthzMiddleware answers before the host is checked, and

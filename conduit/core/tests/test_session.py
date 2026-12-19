@@ -4,8 +4,8 @@ from django.db.models import ProtectedError
 from django.utils import timezone
 
 from conduit.core.ids import IdPrefix, PrefixedId
+from conduit.core.models import Session
 from conduit.devices.models import Device
-from conduit.play.models import Session
 from conduit.players.models import Player
 
 
@@ -33,7 +33,7 @@ class TestSession:
         self, device: Device, player: Player
     ) -> None:
         with (
-            pytest.raises(IntegrityError, match="play_session_id_is_ses"),
+            pytest.raises(IntegrityError, match="core_session_id_is_ses"),
             transaction.atomic(),
         ):
             Session.objects.create(

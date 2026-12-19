@@ -3,7 +3,7 @@ from django.db import models
 from conduit.core.constraints import IdConstraint
 from conduit.core.fields import PrefixedIdField
 from conduit.core.ids import IdPrefix
-from conduit.core.models import TimeStampedModel
+from conduit.core.models.time_stamped_model import TimeStampedModel
 
 
 class Session(TimeStampedModel):

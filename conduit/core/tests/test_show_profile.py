@@ -8,10 +8,10 @@ from pytest_django import DjangoAssertNumQueries
 
 from conduit.core.errors import ErrorResponse
 from conduit.core.ids import IdPrefix, PrefixedId
+from conduit.core.services import Profile
 from conduit.devices.auth import DeviceAuth
 from conduit.devices.models import Device
 from conduit.groups.models import Group
-from conduit.play.services import Profile
 from conduit.players.models import Player
 
 

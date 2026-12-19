@@ -5,10 +5,10 @@ from django.conf import settings
 from django.test import Client
 
 from conduit.core.ids import IdPrefix, PrefixedId
+from conduit.core.models import Session
+from conduit.core.services import Profile
 from conduit.devices.cookies import DeviceCookie
 from conduit.devices.models import Device
-from conduit.play.models import Session
-from conduit.play.services import Profile
 from conduit.players.models import Player
 
 
