@@ -1,6 +1,6 @@
 import re
 import secrets
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from play_through.arcade_browser import ArcadeBrowser
@@ -32,6 +32,7 @@ class PlayThrough:
         self.send_the_session()
         self.send_a_run()
         self.send_events_out_of_order()
+        self.save_and_load()
         self.be_refused_from_another_site()
         self.stop_playing()
 
@@ -180,6 +181,37 @@ class PlayThrough:
             f"the broken one was set aside: {aside[0]['reason']}"
         )
 
+    def save_and_load(self) -> None:
+        saves = f"/api/v1/players/{self.player['id']}/games/made-up-game/saves"
+        newest_id = DeviceMadeId.new("sav")
+        newest = {
+            "session": self.session_id,
+            "savedAt": self.now_as_javascript_writes_it(),
+            "data": {"chapter": "bridge"},
+        }
+        from_yesterday = {
+            "session": self.session_id,
+            "savedAt": self.as_javascript_writes(datetime.now(UTC) - timedelta(days=1)),
+            "data": {"chapter": "gate"},
+        }
+        nothing_yet = self.browser.call("GET", f"{saves}/current")
+        self.expect(nothing_yet, 404, "loading before anything was saved")
+        saved = self.browser.call("PUT", f"{saves}/{newest_id}", newest)
+        self.expect(saved, 200, "saving")
+        late = self.browser.call(
+            "PUT", f"{saves}/{DeviceMadeId.new('sav')}", from_yesterday
+        )
+        self.expect(late, 200, "sending yesterday's save late")
+        loaded = self.browser.call("GET", f"{saves}/current")
+        self.expect(loaded, 200, "loading")
+        self.check(
+            late.body["id"] == newest_id
+            and loaded.body["id"] == newest_id
+            and loaded.body["data"] == {"chapter": "bridge"},
+            f"yesterday's save replaced today's: {loaded.body}",
+        )
+        self.done("saved, sent an older save late, and loaded the newer one back")
+
     def be_refused_from_another_site(self) -> None:
         pick = {"id": self.player["id"], "session": DeviceMadeId.new("ses")}
         elsewhere = self.browser.call(
@@ -214,10 +246,12 @@ class PlayThrough:
             **data,
         }
 
+    def now_as_javascript_writes_it(self) -> str:
+        return self.as_javascript_writes(datetime.now(UTC))
+
     @staticmethod
-    def now_as_javascript_writes_it() -> str:
-        now = datetime.now(UTC).isoformat(timespec="milliseconds")
-        return now.replace("+00:00", "Z")
+    def as_javascript_writes(moment: datetime) -> str:
+        return moment.isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
     @staticmethod
     def check(passed: bool, complaint: str) -> None:
