@@ -2,13 +2,14 @@ from typing import Self
 
 from django.conf import settings
 from django.core.signing import BadSignature, TimestampSigner
-from django.http import HttpRequest
+from django.http import HttpRequest, HttpResponse
 
 from conduit.core.ids import IdPrefix, PrefixedId
 
 
 class DeviceCookie:
     SALT = "conduit.groups.device_cookie"
+    PATH = "/api/"
 
     def __init__(self, value: str | None) -> None:
         self.value = value
@@ -34,6 +35,17 @@ class DeviceCookie:
         if not PrefixedId.is_valid(signed_value, IdPrefix.DEVICE):
             return None
         return signed_value
+
+    def set_on(self, response: HttpResponse) -> None:
+        response.set_cookie(
+            settings.DEVICE_COOKIE_NAME,
+            self.value,
+            max_age=settings.DEVICE_COOKIE_MAX_AGE,
+            path=self.PATH,
+            secure=True,
+            httponly=True,
+            samesite="Strict",
+        )
 
     @classmethod
     def _signer(cls) -> TimestampSigner:

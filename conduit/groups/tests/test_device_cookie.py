@@ -1,6 +1,7 @@
 import pytest
 from django.conf import settings
 from django.core import signing
+from django.http import HttpResponse
 from django.test import RequestFactory
 from pytest_django import Settings
 
@@ -39,6 +40,29 @@ class TestDeviceCookie:
         ).value
 
         assert DeviceCookie.from_request(request).device_id == device_id
+
+    def test_is_set_the_way_the_contract_says(self, device_id: str) -> None:
+        response = HttpResponse()
+
+        DeviceCookie.for_device(device_id).set_on(response)
+
+        cookie = response.cookies[settings.DEVICE_COOKIE_NAME]
+        assert DeviceCookie(cookie.value).device_id == device_id
+        assert cookie["httponly"]
+        assert cookie["secure"]
+        assert cookie["samesite"] == "Strict"
+
+    def test_is_sent_only_to_the_api_and_kept_as_long_as_a_browser_allows(
+        self, device_id: str
+    ) -> None:
+        response = HttpResponse()
+
+        DeviceCookie.for_device(device_id).set_on(response)
+
+        cookie = response.cookies[settings.DEVICE_COOKIE_NAME]
+        assert cookie["path"] == "/api/"
+        assert cookie["max-age"] == settings.DEVICE_COOKIE_MAX_AGE.total_seconds()
+        assert cookie["domain"] == ""
 
     def test_names_no_device_when_the_request_has_no_cookie(
         self, rf: RequestFactory
