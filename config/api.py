@@ -3,6 +3,7 @@ from conduit.core.api import routes as profile
 from conduit.devices.api import routes as devices
 from conduit.events.api import routes as events
 from conduit.players.api import routes as players
+from conduit.reports.api import routes as reports
 from conduit.runs.api import routes as runs
 from conduit.saves.api import routes as saves
 
@@ -14,3 +15,4 @@ api.add_router("", profile.router)
 api.add_router("", runs.router)
 api.add_router("", events.router)
 api.add_router("", saves.router)
+api.add_router("", reports.router)
