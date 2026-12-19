@@ -18,6 +18,7 @@ class PlayThrough:
         self.browser = browser
         self.device_id = DeviceMadeId.new("dev")
         self.session_id = DeviceMadeId.new("ses")
+        self.run_id = DeviceMadeId.new("run")
         self.nickname = f"Comet {secrets.token_hex(3)}"
         self.player: dict[str, Any] = {}
 
@@ -30,6 +31,7 @@ class PlayThrough:
         self.pick_the_player()
         self.send_the_session()
         self.send_a_run()
+        self.send_events_out_of_order()
         self.be_refused_from_another_site()
         self.stop_playing()
 
@@ -132,7 +134,7 @@ class PlayThrough:
             "version": "v0.0.1",
             "startedAt": self.now_as_javascript_writes_it(),
         }
-        path = f"/api/v1/runs/{DeviceMadeId.new('run')}"
+        path = f"/api/v1/runs/{self.run_id}"
         too_early = self.browser.call("PUT", path, run)
         self.expect(too_early, 404, "a run whose session was never sent")
         run["session"] = self.session_id
@@ -140,6 +142,42 @@ class PlayThrough:
         self.expect(self.browser.call("PUT", path, run), 204, "sending it twice")
         self.done(
             "a run was refused until it named a session the API has, then taken twice"
+        )
+
+    def send_events_out_of_order(self) -> None:
+        path = f"/api/v1/runs/{self.run_id}/events"
+        started = self.event(1, "level", level="maze", outcome="started")
+        answer = self.event(2, "answer", skill="made-up.skill", picked="54", ms=4210)
+        power_up = self.event(3, "power-up", item="mushroom", worth={"lives": 1})
+        passed = self.event(4, "level", level="maze", outcome="passed")
+        finish = self.event(5, "finish", outcome="won", score=1200)
+        no_id = {"seq": 6, "at": self.now_as_javascript_writes_it(), "type": "level"}
+        rival = self.event(2, "answer", skill="made-up.skill", picked="56", ms=900)
+
+        first = self.browser.call("POST", path, {"events": [passed, answer]})
+        self.expect(first, 200, "sending the later events first")
+        self.check(
+            first.body == {"accepted": 2, "setAside": []},
+            f"two events sent out of order weren't both accepted: {first.body}",
+        )
+        rest = [finish, started, power_up, answer, no_id]
+        second = self.browser.call("POST", path, {"events": rest})
+        self.expect(second, 200, "sending the rest, with a repeat and a broken one")
+        aside = second.body["setAside"]
+        self.check(
+            second.body["accepted"] == 4 and len(aside) == 1 and aside[0]["id"] is None,
+            f"the second batch wasn't four accepted and one set aside: {second.body}",
+        )
+        clash = self.browser.call("POST", path, {"events": [rival]})
+        self.expect(clash, 200, "sending a second event on a taken seq")
+        self.check(
+            clash.body["accepted"] == 0
+            and clash.body["setAside"][0]["id"] == rival["id"],
+            f"a second event on seq 2 wasn't set aside: {clash.body}",
+        )
+        self.done(
+            "sent five events out of order with a type and a skill nobody declared; "
+            f"the broken one was set aside: {aside[0]['reason']}"
         )
 
     def be_refused_from_another_site(self) -> None:
@@ -166,6 +204,15 @@ class PlayThrough:
             response.status == status,
             f"{what} answered {response.status}, not {status}: {response.body}",
         )
+
+    def event(self, seq: int, kind: str, **data: Any) -> dict[str, Any]:
+        return {
+            "id": DeviceMadeId.new("evt"),
+            "seq": seq,
+            "at": self.now_as_javascript_writes_it(),
+            "type": kind,
+            **data,
+        }
 
     @staticmethod
     def now_as_javascript_writes_it() -> str:
