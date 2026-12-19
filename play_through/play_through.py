@@ -16,8 +16,7 @@ class PlayThrough:
     A_DAY_AHEAD = ("Pacific/Kiritimati", timezone(timedelta(hours=14)))
     A_DAY_BEHIND = ("Pacific/Pago_Pago", timezone(timedelta(hours=-11)))
     NOTHING_PLAYED = {"runs": 0, "seconds": 0, "games": [], "skills": []}
-    THE_GAME_PLAYED = {
-        "game": "made-up-game",
+    HOW_THE_GAME_WENT = {
         "runs": 1,
         "won": 1,
         "lost": 0,
@@ -41,6 +40,8 @@ class PlayThrough:
         self.session_id = DeviceMadeId.new("ses")
         self.run_id = DeviceMadeId.new("run")
         self.run_started = datetime.now(UTC)
+        self.game = f"made-up-{secrets.token_hex(3)}"
+        self.their_day = self.run_started.date()
         self.nickname = f"Comet {secrets.token_hex(3)}"
         self.player: dict[str, Any] = {}
 
@@ -56,6 +57,7 @@ class PlayThrough:
         self.send_events_out_of_order()
         self.save_and_load()
         self.read_the_report()
+        self.read_the_leaderboard()
         self.be_refused_from_another_site()
         self.stop_playing()
 
@@ -154,7 +156,7 @@ class PlayThrough:
         run = {
             "session": DeviceMadeId.new("ses"),
             "room": None,
-            "game": "made-up-game",
+            "game": self.game,
             "version": "v0.0.1",
             "startedAt": self.as_javascript_writes(self.run_started),
         }
@@ -174,7 +176,9 @@ class PlayThrough:
         answer = self.answer(2, picked="54", ms=4210)
         power_up = self.event(3, "power-up", item="mushroom", worth={"lives": 1})
         passed = self.event(4, "level", level="maze", outcome="passed")
-        finish = self.event(5, "finish", outcome="won", score=1200)
+        finish = self.event(
+            5, "finish", outcome="won", score=1200, stats={"goblins": 12}
+        )
         no_id = {"seq": 6, "at": self.now_as_javascript_writes_it(), "type": "level"}
         rival = self.answer(2, picked="56", ms=900)
 
@@ -205,7 +209,7 @@ class PlayThrough:
         )
 
     def save_and_load(self) -> None:
-        saves = f"/api/v1/players/{self.player['id']}/games/made-up-game/saves"
+        saves = f"/api/v1/players/{self.player['id']}/games/{self.game}/saves"
         newest_id = DeviceMadeId.new("sav")
         newest = {
             "session": self.session_id,
@@ -244,14 +248,14 @@ class PlayThrough:
         self.expect(moved, 200, "saying where the player lives")
         self.player = moved.body
         here = self.run_started.date()
-        there = self.run_started.astimezone(offset).date()
+        there = self.their_day = self.run_started.astimezone(offset).date()
         their_day = self.browser.call("GET", f"{player}/report?from={there}&to={there}")
         self.expect(their_day, 200, "the report for the day the run started")
         report = their_day.body
         self.check(
             report["runs"] == 1
             and [self.without_seconds(game) for game in report["games"]]
-            == [self.THE_GAME_PLAYED]
+            == [{"game": self.game, **self.HOW_THE_GAME_WENT}]
             and report["skills"] == [self.THE_SKILL_PRACTISED],
             f"the report isn't one run won, with one answer missed: {report}",
         )
@@ -274,6 +278,45 @@ class PlayThrough:
         self.done(
             f"read the report: the run was won on {there} in {zone}, and the late "
             "events and the one set aside were counted the right way"
+        )
+
+    def read_the_leaderboard(self) -> None:
+        board = f"/api/v1/games/{self.game}/leaders"
+        here, there = self.run_started.date(), self.their_day
+        by_score = self.browser.call("GET", board)
+        self.expect(by_score, 200, "the leaderboard")
+        leaders = by_score.body["leaders"]
+        self.check(
+            len(leaders) == 1
+            and leaders[0]["player"] == self.player
+            and leaders[0]["value"] == 1200
+            and self.TIME.fullmatch(leaders[0]["at"]) is not None,
+            f"the board isn't this player alone on 1200: {by_score.body}",
+        )
+        for by, value in (("score", 1200), ("wins", 1), ("stats.goblins", 12)):
+            ranked = self.browser.call("GET", f"{board}?by={by}")
+            self.expect(ranked, 200, f"the leaderboard by {by}")
+            self.check(
+                [leader["value"] for leader in ranked.body["leaders"]] == [value],
+                f"the board by {by} isn't one player on {value}: {ranked.body}",
+            )
+        their_day = self.browser.call("GET", f"{board}?from={there}&to={there}")
+        self.expect(their_day, 200, "the leaderboard for the day the run started")
+        self.check(
+            their_day.body == by_score.body,
+            f"the board for {there} isn't the same one player: {their_day.body}",
+        )
+        our_day = self.browser.call("GET", f"{board}?from={here}&to={here}")
+        self.expect(our_day, 200, "the leaderboard for the same date in UTC")
+        self.check(
+            our_day.body == {"leaders": []},
+            f"{here} in UTC was taken for the player's {here}: {our_day.body}",
+        )
+        unknown = self.browser.call("GET", f"{board}?by=points")
+        self.expect(unknown, 422, "a leaderboard by something it doesn't know")
+        self.done(
+            "read the leaderboard: this player leads by score, by wins and by a "
+            f"stat, on {there} where they live and not on {here} in UTC"
         )
 
     def be_refused_from_another_site(self) -> None:
