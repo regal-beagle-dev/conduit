@@ -126,8 +126,8 @@ class TestProfileApi:
         with django_assert_num_queries(1):
             browser.get(self.PATH)
 
-    def test_takes_only_get(self, client: Client) -> None:
-        response = client.post(self.PATH, data={}, content_type="application/json")
+    def test_takes_only_get(self, lobby: Client) -> None:
+        response = lobby.post(self.PATH, data={}, content_type="application/json")
 
         assert response.status_code == 405
         assert response["Allow"] == "GET"

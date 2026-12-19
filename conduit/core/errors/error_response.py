@@ -5,7 +5,7 @@ class ErrorResponse(JsonResponse):
     DEFAULT_MESSAGES = {
         400: "The request couldn't be read",
         401: "Nobody is playing on this device",
-        403: "That isn't allowed from here",
+        403: "This write came from another site",
         404: "No such thing, or it belongs to another group",
         405: "This address doesn't take that kind of request",
         413: "Too big",

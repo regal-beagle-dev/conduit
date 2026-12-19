@@ -58,6 +58,7 @@ docker run -d --name "$api" --network "$name" -p "127.0.0.1:$port:8080" \
   --read-only --cap-drop ALL --security-opt no-new-privileges \
   -e DJANGO_SECRET_KEY=smoke-test-only \
   -e DJANGO_ALLOWED_HOSTS=arcade.test \
+  -e ARCADE_ORIGIN=https://arcade.test \
   -e DATABASE_URL=postgres://conduit:conduit@db:5432/conduit \
   "$image" >/dev/null
 
@@ -88,6 +89,10 @@ esac
 [ "$(status "$url/api/v1/profile")" = 400 ] \
   || fail "the API answered a host name it wasn't given"
 ok "refuses a host name it wasn't given"
+
+[ "$(status -X DELETE -H 'Host: arcade.test' "$url/api/v1/profile")" = 403 ] \
+  || fail "the API took a write that didn't come from the arcade"
+ok "refuses a write that didn't come from the arcade"
 
 docker stop "$db" >/dev/null
 wait_for 503 /healthz

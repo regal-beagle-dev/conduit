@@ -30,6 +30,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "conduit.core.middleware.ApiErrorsMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "conduit.core.middleware.OriginMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 

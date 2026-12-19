@@ -47,6 +47,7 @@ Every setting comes from the environment:
 | `DJANGO_SECRET_KEY` | yes | A long random string. It signs each device's cookie, so changing it makes every device join again |
 | `DATABASE_URL` | yes | `postgres://user:password@host:5432/name`. Percent-encode any odd characters in the password |
 | `DJANGO_ALLOWED_HOSTS` | yes | The host names the API answers to, separated by commas: `arcade.regalbeagle.dev` |
+| `ARCADE_ORIGIN` | yes | Where the arcade's pages are served from: `https://arcade.regalbeagle.dev`. A write from anywhere else is refused |
 | `DJANGO_LOG_LEVEL` | no | How much to log. `INFO` unless set |
 | `WEB_CONCURRENCY` | no | How many worker processes. 2 unless set |
 | `GUNICORN_CMD_ARGS` | no | Any other [gunicorn option](https://docs.gunicorn.org/en/stable/settings.html) |

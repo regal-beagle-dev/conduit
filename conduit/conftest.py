@@ -25,10 +25,15 @@ def device(group: Group) -> Device:
 
 
 @pytest.fixture
-def as_device(client: Client) -> Callable[[Device], Client]:
+def lobby() -> Client:
+    return Client(headers={"origin": settings.ARCADE_ORIGIN})
+
+
+@pytest.fixture
+def as_device(lobby: Client) -> Callable[[Device], Client]:
     def send_cookie_of(device: Device) -> Client:
         cookie = DeviceCookie.for_device(device.id)
-        client.cookies[settings.DEVICE_COOKIE_NAME] = cookie.value
-        return client
+        lobby.cookies[settings.DEVICE_COOKIE_NAME] = cookie.value
+        return lobby
 
     return send_cookie_of
