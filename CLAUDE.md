@@ -50,6 +50,9 @@ These were chosen on purpose. Follow them, and ask before changing one.
 - **Calls are plain functions**, one module per resource in the app's `api/` package
   (`api/profile_api.py`), each with its own Ninja `router`. A call is a few lines: it reads
   the request, hands off to a class, and returns. Logic never lives in the call.
+- **Logic lives in `services/`**, one class per job: `DeviceRegistry` joins a device,
+  `PlayerRoster` adds and changes players, `Profile` says who is playing. A service raises
+  `ApiError` for anything the caller should see.
 - **Schemas live under the calls**, in `api/schemas/`, three to a resource:
   `Base<Thing>Schema` holds the fields both directions share, `<Thing>SchemaOutbound` is
   what a call returns, and `<Thing>SchemaInbound` is what a call accepts. Add the inbound
@@ -60,9 +63,11 @@ These were chosen on purpose. Follow them, and ask before changing one.
 
 ## Branches and commits
 
-- Branches are named `crr/<what-it-does>`, such as `crr/init-conduit`.
-- **Atomic commits.** Each does one thing and passes the checks on its own. Suggest the
-  commits that tell the story before making them.
+- Each stage is built on its own branch off `main`, named `crr/<what-it-does>`, such as
+  `crr/who-is-playing`.
+- **Atomic commits**, written as the stage is built. Each does one thing, passes the
+  checks on its own, and together they tell the story of the stage. Nothing is pushed
+  or merged without being asked.
 - A commit message is a subject and a body:
 
   ```
@@ -83,6 +88,7 @@ docker build -t conduit:dev . && bin/smoke-image conduit:dev
 ```
 
 Run all three checks before calling a stage done: the tests, ruff, and `bin/smoke-image`.
+`bin/smoke-image` also runs `python -m play_through` against the container.
 
 ## Layout
 
@@ -91,12 +97,14 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
 - `config/` holds the settings (`base`, `local`, `test`, `production`), `urls.py`, and
   `api.py`, which joins each app's routers into the API at `/api/v1/`.
 - `conduit/core/` holds what every app uses and has no tables: `ids/`, `fields/`,
-  `constraints/`, `models/` (abstract only), `errors/`, `middleware/`, `views/`, `probes/`
-  and `log_filters/`.
+  `constraints/`, `models/` (abstract only), `errors/`, `middleware/`, `views/`, `probes/`,
+  `times/` and `log_filters/`.
 - `conduit/users/` holds adults, who sign in to the admin page. An adult is a plain Django
   admin user with a `usr_` id.
-- `conduit/groups/` holds a group and what it owns: `models/`, `cookies/`, `auth/`, and
-  `api/` with its `schemas/`.
+- `conduit/groups/` holds a group and what it owns, including its sessions: `models/`,
+  `managers/`, `cookies/`, `auth/`, `services/`, and `api/` with its `schemas/`.
+- `play_through/` is the script that plays through the API over HTTP. It imports nothing
+  from `conduit/`, uses only the standard library, and gains each stage's calls.
 - Tests sit in each app's `tests/`. Shared fixtures are in `conduit/conftest.py`.
 
 ## How the code does things
@@ -106,13 +114,21 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   primary_key=True)`, with `auto=True` when the API makes the id and without it when a
   device does. Every model also lists `IdConstraint.for_prefix(...)` in its `Meta`, so the
   database checks the id too.
-- **Calls.** `config/api.py` adds each resource's `router` to the API.
+- **Calls.** `config/api.py` adds each resource's `router` to the API. A call that returns
+  a status other than 200 returns `Status(201, thing)`.
 - **Errors.** Raise `ApiError(status, "a sentence a person can read")`. Every error under
   `/api/` leaves as `ErrorResponse`'s `{"error": ...}`, including ones Django or Ninja
-  raise themselves.
+  raise themselves. A schema's validator raises `ValueError` with its own sentence, and
+  `ValidationSentence` writes the rest.
 - **Who is calling.** A router takes `auth=DeviceAuth()`, and a call reads the device from
   `request.auth`. `DeviceCookie` holds only a signed device id; who is playing is
-  `Device.current_player`.
+  `Device.current_player`. Only `GET /profile` needs someone to be playing.
+- **What a call can reach.** `GroupScope(request.auth.group_id)` lists and finds things in
+  the caller's group and nothing else: 422 for an id of the wrong kind, 404 for anything
+  missing or in another group.
+- **Writes from elsewhere.** `OriginMiddleware` refuses any write under `/api/` whose
+  `Origin` isn't `ARCADE_ORIGIN`, so a test that writes uses the `lobby` fixture.
+- **Times** leave as `ContractTime.format(...)`: UTC, to the second, ending in `Z`.
 - **Writes.** `ATOMIC_REQUESTS` is off on purpose: Ninja turns an exception into a response
   inside the view, so Django would commit a half-finished write. Code that writes opens its
   own `transaction.atomic()`.
@@ -128,4 +144,17 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
 - A browser with no cookie, or one the API can't read, gets 401.
 - The container runs `migrate` and then serves. See `bin/start`.
 - Postgres is 18.7, the version the lab runs.
-- A nickname has no length limit in the database until the contract sets the rule.
+- There is one group. The first device to join makes it, and every later device joins it.
+- `GET /players` and `GET /devices` answer `{"players": [...]}` and `{"devices": [...]}`,
+  in the order added.
+- `PUT /profile` records the session with the time the call arrived, and a later
+  `PUT /sessions/<same id>` changes nothing. A session id already used by another player
+  or device is refused with 422.
+- A nickname is 1 to 20 characters and unique in its group whatever its case. An avatar
+  has to be `{}`.
+- A device's name is null until it is named, then 1 to 40 characters. Names may repeat.
+- `PUT /devices/<device>` hands the cookie back every time, so any browser at home can
+  become any device by naming its id.
+- A write with no `Origin` header is refused like one from another site.
+- A field in a request body that the contract doesn't list is ignored.
+- A body that isn't JSON is a 422.

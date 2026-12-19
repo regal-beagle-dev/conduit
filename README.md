@@ -9,9 +9,14 @@ is the contract: it changes first, and this code follows.
 ## What works so far
 
 - `GET /healthz` is 200 when the API can reach its database and 503 when it can't.
-- `GET /api/v1/profile` returns who is playing on the device that asks, or 401.
+- Devices: `PUT /devices/<device>` joins and hands back the cookie, `GET /devices` lists
+  them, and `PATCH /devices/<device>` names one.
+- Players: `GET /players` lists them, `POST /players` adds one, and
+  `PATCH /players/<player>` changes one.
+- Who is playing: `GET /profile` says, `PUT /profile` starts playing as a player, and
+  `DELETE /profile` stops.
 
-Nothing issues the device's cookie yet, so only the tests can get a 200 from `/profile`.
+Sessions, runs, events, saves, reports and leaderboards are still to come.
 
 ## Run it
 
@@ -30,6 +35,14 @@ uv run pytest
 uv run ruff check && uv run ruff format --check
 ```
 
+`python -m play_through` goes through every call the API has so far, the way one browser on
+the arcade would. Point it at a running API:
+
+```sh
+ARCADE_ORIGIN=http://127.0.0.1:8080 uv run python manage.py runserver 8080
+uv run python -m play_through http://127.0.0.1:8080
+```
+
 ## The container
 
 One image, serving on port 8080 as user 10001. When it starts it brings the database up to
@@ -37,7 +50,7 @@ date with `migrate`, then serves.
 
 ```sh
 docker build -t conduit:dev .
-bin/smoke-image conduit:dev         # runs the image against its own Postgres and checks it
+bin/smoke-image conduit:dev         # checks the image, then plays through the API on it
 ```
 
 Every setting comes from the environment:
