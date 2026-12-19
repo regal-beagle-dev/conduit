@@ -13,6 +13,7 @@ USE_I18N = False
 
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
+APPEND_SLASH = False
 
 INSTALLED_APPS = [
     "django.contrib.auth",
@@ -21,8 +22,10 @@ INSTALLED_APPS = [
     "conduit.groups",
 ]
 
+# The order matters: ApiErrorsMiddleware reshapes what CommonMiddleware refuses.
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "conduit.core.middleware.ApiErrorsMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
