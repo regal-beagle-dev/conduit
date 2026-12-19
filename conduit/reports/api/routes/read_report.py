@@ -34,4 +34,4 @@ def read_report(
     ),
 ) -> PlayerReport:
     player = GroupPlayers(request.auth.group_id).find(player_id)
-    return PlayerReport(player, RunPeriod(player.zone, first_day, last_day))
+    return PlayerReport(player, RunPeriod(first_day, last_day))

@@ -52,7 +52,7 @@ class PlayerReport:
 
     def _runs_with_their_events(self) -> list[tuple[Run, list[Event]]]:
         played = Run.objects.filter(session__player=self.player)
-        in_the_period = self.period.runs_started_in(played)
+        in_the_period = self.period.runs_started_in(played, self.player.zone)
         events_of: defaultdict[str, list[Event]] = defaultdict(list)
         for event in Event.objects.filter(run__in=in_the_period).order_by("seq"):
             events_of[event.run_id].append(event)

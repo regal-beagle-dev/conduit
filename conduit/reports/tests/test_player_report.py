@@ -18,7 +18,7 @@ from conduit.runs.services import RunPeriod
 class TestPlayerReport:
     HALF_SIX = datetime(2026, 12, 17, 18, 30, 0, tzinfo=UTC)
     MUCH_LATER = HALF_SIX + timedelta(days=30)
-    ALL_TIME = RunPeriod(UTC, None, None)
+    ALL_TIME = RunPeriod(None, None)
 
     @classmethod
     def played(
@@ -135,7 +135,7 @@ class TestPlayerReport:
     ) -> None:
         self.answered(self.played(session, at=self.HALF_SIX - timedelta(days=1)), 1)
         self.played(session, "escape-moria")
-        period = RunPeriod(UTC, date(2026, 12, 17), date(2026, 12, 17))
+        period = RunPeriod(date(2026, 12, 17), date(2026, 12, 17))
 
         report = PlayerReport(session.player, period, now=self.MUCH_LATER)
 
@@ -147,7 +147,7 @@ class TestPlayerReport:
     ) -> None:
         run = self.played(session)
         self.answered(run, 1, seconds=3 * 24 * 60 * 60)
-        period = RunPeriod(UTC, date(2026, 12, 17), date(2026, 12, 17))
+        period = RunPeriod(date(2026, 12, 17), date(2026, 12, 17))
 
         report = PlayerReport(session.player, period, now=self.MUCH_LATER)
 

@@ -39,7 +39,7 @@ class TestReportSchemaOutbound:
 
     @classmethod
     def report_on(cls, session: Session) -> dict[str, Any]:
-        report = PlayerReport(session.player, RunPeriod(UTC, None, None))
+        report = PlayerReport(session.player, RunPeriod(None, None))
         return ReportSchemaOutbound.from_orm(report).model_dump()
 
     def test_is_the_contracts_shape(self, session: Session) -> None:
