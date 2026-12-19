@@ -8,10 +8,10 @@ from django.utils import timezone
 
 from conduit.core.ids import IdPrefix, PrefixedId
 from conduit.core.models import Session
+from conduit.core.slugs import GameSlug
 from conduit.devices.cookies import DeviceCookie
 from conduit.devices.models import Device
 from conduit.groups.models import Group
-from conduit.runs.api.schemas import RunSchemaInbound
 from conduit.runs.models import Run
 from conduit.runs.services import RunRecorder
 
@@ -217,7 +217,7 @@ class TestRecordRun:
                 {**body, "room": "rom_2EPRDw3pe1X3GnxBfUpHgo30"},
                 "room must be null",
             ),
-            (run_id, {**body, "game": "Tic Tac Toe"}, RunSchemaInbound.NOT_A_GAME_NAME),
+            (run_id, {**body, "game": "Tic Tac Toe"}, GameSlug.NOT_A_SLUG),
             (run_id, {**body, "version": "  "}, "version must not be blank"),
             (
                 run_id,

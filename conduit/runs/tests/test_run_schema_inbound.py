@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 import pytest
 from pydantic import ValidationError
 
+from conduit.core.slugs import GameSlug
 from conduit.core.times import InboundTime
 from conduit.runs.api.schemas import RunSchemaInbound
 
@@ -51,7 +52,7 @@ class TestRunSchemaInbound:
         with pytest.raises(ValidationError) as refusal:
             RunSchemaInbound(**{**self.BODY, "game": game})
 
-        assert RunSchemaInbound.NOT_A_GAME_NAME in str(refusal.value)
+        assert GameSlug.NOT_A_SLUG in str(refusal.value)
 
     def test_trims_the_space_around_a_version(self) -> None:
         assert RunSchemaInbound(**{**self.BODY, "version": " v1.0.1 "}).version == (
