@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 
 import pytest
 from django.utils import timezone
+from pytest_django import DjangoAssertNumQueries
 
 from conduit.core.ids import IdPrefix, PrefixedId
 from conduit.events.models import Event, SetAsideEvent
@@ -146,3 +147,19 @@ class TestRunStatus:
         self.happened(run, 4)
 
         assert RunStatus(run).state() == RunState.COMPLETE
+
+    def test_works_from_events_it_is_handed_without_asking_the_database(
+        self, run: Run, django_assert_num_queries: DjangoAssertNumQueries
+    ) -> None:
+        loaded = [self.happened(run, 1), self.happened(run, 2, kind="finish")]
+
+        with django_assert_num_queries(0):
+            state = RunStatus(run, loaded).state()
+
+        assert state == RunState.COMPLETE
+
+    def test_judges_only_the_events_it_is_handed(self, run: Run) -> None:
+        first = self.happened(run, 1)
+        self.happened(run, 2, kind="finish")
+
+        assert RunStatus(run, [first]).state(run.started_at) == RunState.PLAYING
