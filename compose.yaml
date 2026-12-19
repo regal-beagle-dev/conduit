@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_USER: conduit
+      POSTGRES_PASSWORD: conduit
+      POSTGRES_DB: conduit
+    ports:
+      - "127.0.0.1:54330:5432"
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      # Over TCP: while Postgres sets itself up it answers only on its socket, then restarts.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U conduit -d conduit"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+volumes:
+  postgres:
