@@ -24,6 +24,23 @@ class TestContractTime:
 
         assert ContractTime.format(moment) == "2026-12-17T18:30:00Z"
 
+    def test_can_write_a_time_back_with_the_fraction_a_device_sent(self) -> None:
+        moment = self.HALF_PAST_SIX.replace(microsecond=250_999)
+
+        assert ContractTime.format_with_its_fraction(moment) == (
+            "2026-12-17T18:30:00.250Z"
+        )
+
+    def test_writes_a_whole_second_back_with_no_fraction(self) -> None:
+        assert ContractTime.format_with_its_fraction(self.HALF_PAST_SIX) == (
+            "2026-12-17T18:30:00Z"
+        )
+
+    def test_a_time_written_back_reads_as_the_same_moment(self) -> None:
+        sent = "2026-12-17T18:30:00.007Z"
+
+        assert ContractTime.format_with_its_fraction(ContractTime.parse(sent)) == sent
+
     @pytest.mark.parametrize(
         "text",
         [
