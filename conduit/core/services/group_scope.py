@@ -18,5 +18,6 @@ class GroupScope:
         InvalidId.raise_unless_valid(wanted_id, self.prefix)
         found = self.in_group.filter(pk=wanted_id).first()
         if found is None:
-            raise ApiError(404, self.NO_SUCH.format(thing=self.prefix.name.lower()))
+            thing = self.prefix.name.lower()
+            raise ApiError(404, self.NO_SUCH.format(thing=thing, id=wanted_id))
         return found

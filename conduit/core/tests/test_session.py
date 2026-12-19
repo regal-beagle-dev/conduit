@@ -11,15 +11,6 @@ from conduit.players.models import Player
 
 @pytest.mark.django_db
 class TestSession:
-    @pytest.fixture
-    def session(self, device: Device, player: Player) -> Session:
-        return Session.objects.create(
-            id=PrefixedId.generate(IdPrefix.SESSION),
-            device=device,
-            player=player,
-            started_at=timezone.now(),
-        )
-
     def test_is_one_player_on_one_device(
         self, session: Session, device: Device, player: Player
     ) -> None:

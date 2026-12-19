@@ -13,6 +13,7 @@ class ValidationSentence:
         "missing": "{field} is missing",
         "string_type": "{field} must be text",
         "dict_type": "{field} must be an object",
+        "none_required": "{field} must be null",
         InboundTime.ERROR_TYPE: "{field} must be a time like " + ContractTime.EXAMPLE,
     }
     OWN_SENTENCE_TYPE = "value_error"

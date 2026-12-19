@@ -3,8 +3,10 @@ from collections.abc import Callable
 import pytest
 from django.conf import settings
 from django.test import Client
+from django.utils import timezone
 
 from conduit.core.ids import IdPrefix, PrefixedId
+from conduit.core.models import Session
 from conduit.devices.cookies import DeviceCookie
 from conduit.devices.models import Device
 from conduit.groups.models import Group
@@ -24,6 +26,16 @@ def player(group: Group) -> Player:
 @pytest.fixture
 def device(group: Group) -> Device:
     return Device.objects.create(id=PrefixedId.generate(IdPrefix.DEVICE), group=group)
+
+
+@pytest.fixture
+def session(device: Device, player: Player) -> Session:
+    return Session.objects.create(
+        id=PrefixedId.generate(IdPrefix.SESSION),
+        device=device,
+        player=player,
+        started_at=timezone.now(),
+    )
 
 
 @pytest.fixture

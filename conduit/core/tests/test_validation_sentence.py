@@ -20,6 +20,7 @@ class TestValidationSentence:
         [
             ("string_type", "nickname must be text"),
             ("dict_type", "nickname must be an object"),
+            ("none_required", "nickname must be null"),
         ],
     )
     def test_says_what_a_field_of_the_wrong_kind_must_be(
