@@ -21,6 +21,9 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "conduit.users",
     "conduit.groups",
+    "conduit.players",
+    "conduit.devices",
+    "conduit.play",
 ]
 
 # The order matters: HealthzMiddleware answers before the host is checked, and

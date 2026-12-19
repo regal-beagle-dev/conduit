@@ -5,8 +5,10 @@ from django.conf import settings
 from django.test import Client
 
 from conduit.core.ids import IdPrefix, PrefixedId
-from conduit.groups.cookies import DeviceCookie
-from conduit.groups.models import Device, Group, Player
+from conduit.devices.cookies import DeviceCookie
+from conduit.devices.models import Device
+from conduit.groups.models import Group
+from conduit.players.models import Player
 
 
 @pytest.fixture

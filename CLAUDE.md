@@ -45,7 +45,8 @@ beside this one:
 
 These were chosen on purpose. Follow them, and ask before changing one.
 
-- **One package per kind of class** inside each app: `models/`, `constraints/`, `fields/`,
+- **One app per concept**, and only shared code in `core`. A new concept gets a new app.
+- **One package per kind of class** inside each app: `models/`, `managers/`, `services/`,
   `auth/`, `cookies/`, `api/` and so on.
 - **Calls are plain functions**, one module per resource in the app's `api/` package
   (`api/profile_api.py`), each with its own Ninja `router`. A call is a few lines: it reads
@@ -96,13 +97,18 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
 
 - `config/` holds the settings (`base`, `local`, `test`, `production`), `urls.py`, and
   `api.py`, which joins each app's routers into the API at `/api/v1/`.
-- `conduit/core/` holds what every app uses and has no tables: `ids/`, `fields/`,
-  `constraints/`, `models/` (abstract only), `errors/`, `middleware/`, `views/`, `probes/`,
-  `times/` and `log_filters/`.
-- `conduit/users/` holds adults, who sign in to the admin page. An adult is a plain Django
-  admin user with a `usr_` id.
-- `conduit/groups/` holds a group and what it owns, including its sessions: `models/`,
-  `managers/`, `cookies/`, `auth/`, `services/`, and `api/` with its `schemas/`.
+- `conduit/core/` holds only what every app uses, and has no tables: `ids/`, `fields/`,
+  `constraints/`, `models/` (abstract only), `errors/`, `middleware/`, `services/`,
+  `views/`, `probes/`, `times/` and `log_filters/`.
+- Every concept has its own app, so each can grow on its own:
+  - `conduit/users/`: adults, who sign in to the admin page. An adult is a plain Django
+    admin user with a `usr_` id.
+  - `conduit/groups/`: the group, and the rule that there is one.
+  - `conduit/players/`: players, and adding and changing them.
+  - `conduit/devices/`: devices, the cookie, joining, and working out which device is
+    calling.
+  - `conduit/play/`: who is playing and their sessions. Runs and events will go here.
+- An app depends only on the ones above it in that list.
 - `play_through/` is the script that plays through the API over HTTP. It imports nothing
   from `conduit/`, uses only the standard library, and gains each stage's calls.
 - Tests sit in each app's `tests/`. Shared fixtures are in `conduit/conftest.py`.
@@ -123,9 +129,10 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
 - **Who is calling.** A router takes `auth=DeviceAuth()`, and a call reads the device from
   `request.auth`. `DeviceCookie` holds only a signed device id; who is playing is
   `Device.current_player`. Only `GET /profile` needs someone to be playing.
-- **What a call can reach.** `GroupScope(request.auth.group_id)` lists and finds things in
-  the caller's group and nothing else: 422 for an id of the wrong kind, 404 for anything
-  missing or in another group.
+- **What a call can reach.** `GroupDevices(request.auth.group_id)` and `GroupPlayers(...)`
+  list and find things in the caller's group and nothing else: 422 for an id of the wrong
+  kind, 404 for anything missing or in another group. Each is a `GroupScope` from `core`,
+  and a new kind of thing gets its own.
 - **Writes from elsewhere.** `OriginMiddleware` refuses any write under `/api/` whose
   `Origin` isn't `ARCADE_ORIGIN`, so a test that writes uses the `lobby` fixture.
 - **Times** leave as `ContractTime.format(...)`: UTC, to the second, ending in `Z`.

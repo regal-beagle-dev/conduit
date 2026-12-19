@@ -1,0 +1,41 @@
+from typing import Any
+
+from django.db import IntegrityError, transaction
+from django.db.models import Value
+from django.db.models.functions import Lower
+
+from conduit.core.errors import ApiError
+from conduit.players.models import Player
+
+
+class PlayerRoster:
+    NICKNAME_TAKEN = "Another player already has that nickname"
+
+    def __init__(self, group_id: str) -> None:
+        self.group_id = group_id
+
+    def add(self, nickname: str, avatar: dict[str, Any]) -> Player:
+        player = Player(group_id=self.group_id, nickname=nickname, avatar=avatar)
+        return self._save(player)
+
+    def change(self, player: Player, changes: dict[str, Any]) -> Player:
+        for field, value in changes.items():
+            setattr(player, field, value)
+        return self._save(player)
+
+    def _save(self, player: Player) -> Player:
+        try:
+            with transaction.atomic():
+                player.save()
+        except IntegrityError as refusal:
+            if self._someone_else_has_the_nickname_of(player):
+                raise ApiError(422, self.NICKNAME_TAKEN) from refusal
+            raise
+        return player
+
+    def _someone_else_has_the_nickname_of(self, player: Player) -> bool:
+        others = Player.objects.filter(group_id=self.group_id).exclude(pk=player.pk)
+        same_nickname = others.alias(lowered=Lower("nickname")).filter(
+            lowered=Lower(Value(player.nickname))
+        )
+        return same_nickname.exists()
