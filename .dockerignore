@@ -1,0 +1,11 @@
+# The Dockerfile copies what it needs by name. This keeps the rest out of the build.
+.git
+.github
+.venv
+.pytest_cache
+.ruff_cache
+**/__pycache__
+
+# Tests don't ship.
+**/tests
+conduit/conftest.py

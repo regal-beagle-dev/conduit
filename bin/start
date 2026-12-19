@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+
+python manage.py migrate --noinput
+
+# exec, so gunicorn takes this script's place and hears the signal to stop.
+exec gunicorn config.wsgi:application

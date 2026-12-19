@@ -1,0 +1,110 @@
+#!/bin/sh
+set -eu
+
+image="${1:?usage: [SMOKE_PORT=18080] bin/smoke-image <image>}"
+port="${SMOKE_PORT:-18080}"
+name="conduit-smoke-$$"
+api="$name-api"
+db="$name-db"
+url="http://127.0.0.1:$port"
+
+cleanup() {
+  docker rm -f "$api" "$db" >/dev/null 2>&1 || true
+  docker network rm "$name" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+trap 'exit 1' INT TERM
+
+ok() { printf 'ok    %s\n' "$*"; }
+
+fail() {
+  printf 'FAIL  %s\n\n--- the container said:\n' "$*"
+  docker logs "$api" 2>&1 | tail -40 || true
+  exit 1
+}
+
+# status [curl options] <url>: the status code, or 000 if nothing answered.
+status() { curl -s -o /dev/null -w '%{http_code}' -m 5 "$@" || true; }
+
+# wait_for <status> <path>: until a GET of the path answers with that status.
+wait_for() {
+  tries=0
+  until [ "$(status "$url$2")" = "$1" ]; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 60 ] || fail "$2 never answered $1 (last: $(status "$url$2"))"
+    sleep 1
+  done
+}
+
+wait_for_postgres() {
+  tries=0
+  # Over TCP: while Postgres sets itself up it answers only on its socket, then restarts.
+  until docker exec "$db" pg_isready -q -h 127.0.0.1 -U conduit -d conduit; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 60 ] || fail "Postgres never came up"
+    sleep 1
+  done
+}
+
+docker network create "$name" >/dev/null
+docker run -d --name "$db" --network "$name" --network-alias db \
+  -e POSTGRES_USER=conduit -e POSTGRES_PASSWORD=conduit -e POSTGRES_DB=conduit \
+  postgres:18.7-alpine >/dev/null
+wait_for_postgres
+
+# Read-only files, no extra privileges, and only arcade.test as a host name: stricter than
+# the cluster asks, so anything that passes here passes there.
+docker run -d --name "$api" --network "$name" -p "127.0.0.1:$port:8080" \
+  --read-only --cap-drop ALL --security-opt no-new-privileges \
+  -e DJANGO_SECRET_KEY=smoke-test-only \
+  -e DJANGO_ALLOWED_HOSTS=arcade.test \
+  -e DATABASE_URL=postgres://conduit:conduit@db:5432/conduit \
+  "$image" >/dev/null
+
+wait_for 200 /healthz
+ok "serves on port 8080, and /healthz is 200 when called by address"
+
+docker logs "$api" 2>&1 | grep -q "Applying groups.0001_initial... OK" \
+  || fail "the migrations didn't run when the container started"
+ok "ran its migrations on the way up"
+
+configured="$(docker inspect --format '{{.Config.User}}' "$image")"
+case "$configured" in
+  ''|0|0:*|root|root:*) fail "the image's user is '$configured'" ;;
+  *[!0-9:]*) fail "the image's user '$configured' is a name, and a cluster can't check a name" ;;
+esac
+running="$(docker exec "$api" id -u)"
+[ "$running" != 0 ] || fail "the container runs as root"
+ok "runs as user $running, not root"
+
+body="$(curl -s -m 5 -H 'Host: arcade.test' "$url/api/v1/profile")"
+[ "$(status -H 'Host: arcade.test' "$url/api/v1/profile")" = 401 ] \
+  || fail "GET /api/v1/profile without a cookie wasn't 401"
+case "$body" in
+  '{"error": "'*'"}') ok "GET /api/v1/profile without a cookie is 401: $body" ;;
+  *) fail "GET /api/v1/profile answered with: $body" ;;
+esac
+
+[ "$(status "$url/api/v1/profile")" = 400 ] \
+  || fail "the API answered a host name it wasn't given"
+ok "refuses a host name it wasn't given"
+
+docker stop "$db" >/dev/null
+wait_for 503 /healthz
+ok "/healthz is 503 while the database is down"
+
+docker start "$db" >/dev/null
+wait_for_postgres
+wait_for 200 /healthz
+ok "/healthz is 200 again once the database is back"
+
+access_log="$(docker logs "$api" 2>&1 | grep '"GET /' || true)"
+printf '%s\n' "$access_log" | grep -q ' /healthz HTTP/1.1" 200 ' \
+  && fail "a healthy /healthz was written to the access log"
+printf '%s\n' "$access_log" | grep -q ' /healthz HTTP/1.1" 503 ' \
+  || fail "a failing /healthz was not written to the access log"
+printf '%s\n' "$access_log" | grep -q ' /api/v1/profile HTTP/1.1" 401 ' \
+  || fail "an API call was not written to the access log"
+ok "logs API calls and failing probes, but not healthy ones"
+
+printf '\nAll checks passed for %s\n' "$image"
