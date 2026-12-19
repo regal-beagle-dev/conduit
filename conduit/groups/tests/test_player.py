@@ -23,6 +23,24 @@ class TestPlayer:
         with pytest.raises(ProtectedError):
             group.delete()
 
+    def test_the_database_refuses_a_nickname_another_player_in_the_group_has(
+        self, player: Player, group: Group
+    ) -> None:
+        with (
+            pytest.raises(IntegrityError, match="nickname_unique_in_group"),
+            transaction.atomic(),
+        ):
+            Player.objects.create(group=group, nickname=player.nickname.upper())
+
+    def test_the_database_lets_another_group_use_the_same_nickname(
+        self, player: Player
+    ) -> None:
+        twin = Player.objects.create(
+            group=Group.objects.create(), nickname=player.nickname
+        )
+
+        assert twin.nickname == player.nickname
+
     def test_the_database_refuses_an_id_of_another_kind(self, group: Group) -> None:
         device_id = PrefixedId.generate(IdPrefix.DEVICE)
 
