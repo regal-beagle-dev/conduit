@@ -1,5 +1,5 @@
 from conduit.events.models import Event
-from conduit.events.services import FinishReading, RunState
+from conduit.events.services import FinishReading, RunState, RunStatus
 from conduit.runs.models import Run
 
 
@@ -24,7 +24,7 @@ class GameTally:
         elif state == RunState.ABANDONED:
             self.abandoned += 1
         elif state == RunState.COMPLETE:
-            self._count_the_finish(events)
+            self._count_the_finish(RunStatus(run, events).finish)
 
     @staticmethod
     def _seconds_played(run: Run, events: list[Event]) -> int:
@@ -33,9 +33,8 @@ class GameTally:
         last_heard = max(event.at for event in events)
         return max(0, int((last_heard - run.started_at).total_seconds()))
 
-    def _count_the_finish(self, events: list[Event]) -> None:
-        finishes = [event for event in events if event.type == Event.FINISH]
-        finish = FinishReading(min(finishes, key=lambda event: event.seq).data)
+    def _count_the_finish(self, ended_by: Event) -> None:
+        finish = FinishReading(ended_by.data)
         if finish.outcome is not None:
             setattr(self, finish.outcome, getattr(self, finish.outcome) + 1)
         if finish.score is not None:

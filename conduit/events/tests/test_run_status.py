@@ -163,3 +163,31 @@ class TestRunStatus:
         self.happened(run, 2, kind="finish")
 
         assert RunStatus(run, [first]).state(run.started_at) == RunState.PLAYING
+
+    def test_the_finish_is_the_event_that_ended_the_run(self, run: Run) -> None:
+        self.happened(run, 1)
+        ended_by = self.happened(run, 2, kind="finish")
+
+        assert RunStatus(run).finish == ended_by
+
+    def test_a_run_with_two_finishes_ended_at_the_first(self, run: Run) -> None:
+        later = self.happened(run, 2, kind="finish")
+        first = self.happened(run, 1, kind="finish")
+
+        assert RunStatus(run, [later, first]).finish == first
+        assert RunStatus(run).finish == first
+
+    def test_a_run_nobody_finished_has_no_finish(self, run: Run) -> None:
+        self.happened(run, 1)
+
+        assert RunStatus(run).finish is None
+
+    def test_finds_the_finish_among_the_events_it_is_handed(
+        self, run: Run, django_assert_num_queries: DjangoAssertNumQueries
+    ) -> None:
+        loaded = [self.happened(run, 1), self.happened(run, 2, kind="finish")]
+
+        with django_assert_num_queries(0):
+            finish = RunStatus(run, loaded).finish
+
+        assert finish == loaded[1]

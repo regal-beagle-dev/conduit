@@ -15,12 +15,16 @@ class RunStatus:
         self.run = run
         self.events = events
 
+    @property
+    def finish(self) -> Event | None:
+        return self._first_finish(self._loaded())
+
     def state(self, now: datetime | None = None) -> RunState:
-        events = list(self.run.events.all() if self.events is None else self.events)
+        events = self._loaded()
         seqs = {event.seq for event in events}
-        finishes = [event.seq for event in events if event.type == Event.FINISH]
-        if finishes:
-            return self._finished_state(min(finishes), seqs)
+        finish = self._first_finish(events)
+        if finish is not None:
+            return self._finished_state(finish.seq, seqs)
         if len(seqs) < max(seqs, default=0):
             return RunState.INCOMPLETE
         last_heard = max((event.at for event in events), default=self.run.started_at)
@@ -28,6 +32,14 @@ class RunStatus:
         if silence >= self.SILENCE_THAT_MEANS_ABANDONED:
             return RunState.ABANDONED
         return RunState.PLAYING
+
+    def _loaded(self) -> list[Event]:
+        return list(self.run.events.all() if self.events is None else self.events)
+
+    @staticmethod
+    def _first_finish(events: list[Event]) -> Event | None:
+        finishes = [event for event in events if event.type == Event.FINISH]
+        return min(finishes, key=lambda event: event.seq, default=None)
 
     @staticmethod
     def _finished_state(finish_seq: int, seqs: set[int]) -> RunState:
