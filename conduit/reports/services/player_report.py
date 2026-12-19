@@ -6,14 +6,14 @@ from conduit.events.models import Event
 from conduit.events.services import AnswerReading, RunStatus
 from conduit.players.models import Player
 from conduit.reports.services.game_tally import GameTally
-from conduit.reports.services.report_period import ReportPeriod
 from conduit.reports.services.skill_tally import SkillTally
 from conduit.runs.models import Run
+from conduit.runs.services import RunPeriod
 
 
 class PlayerReport:
     def __init__(
-        self, player: Player, period: ReportPeriod, now: datetime | None = None
+        self, player: Player, period: RunPeriod, now: datetime | None = None
     ) -> None:
         self.player = player
         self.period = period

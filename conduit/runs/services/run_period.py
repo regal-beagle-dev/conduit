@@ -6,7 +6,7 @@ from django.db.models import QuerySet
 from conduit.core.errors import ApiError
 
 
-class ReportPeriod:
+class RunPeriod:
     BACKWARDS = "from must not be after to"
 
     def __init__(

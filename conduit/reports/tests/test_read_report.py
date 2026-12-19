@@ -11,8 +11,8 @@ from conduit.devices.models import Device
 from conduit.events.models import Event
 from conduit.groups.models import Group
 from conduit.players.models import Player
-from conduit.reports.services import ReportPeriod
 from conduit.runs.models import Run
+from conduit.runs.services import RunPeriod
 
 
 @pytest.mark.django_db
@@ -201,7 +201,7 @@ class TestReadReport:
         response = as_device(device).get(self.path_for(player.id, **backwards))
 
         assert response.status_code == 422
-        assert response.json() == {"error": ReportPeriod.BACKWARDS}
+        assert response.json() == {"error": RunPeriod.BACKWARDS}
 
     @pytest.mark.parametrize("name", ["from", "to"])
     @pytest.mark.parametrize(

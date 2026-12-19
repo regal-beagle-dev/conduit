@@ -7,8 +7,9 @@ from conduit.core.ids import IdPrefix, PrefixedId
 from conduit.core.models import Session
 from conduit.events.models import Event
 from conduit.reports.api.schemas import ReportSchemaOutbound
-from conduit.reports.services import PlayerReport, ReportPeriod
+from conduit.reports.services import PlayerReport
 from conduit.runs.models import Run
+from conduit.runs.services import RunPeriod
 
 
 @pytest.mark.django_db
@@ -38,7 +39,7 @@ class TestReportSchemaOutbound:
 
     @classmethod
     def report_on(cls, session: Session) -> dict[str, Any]:
-        report = PlayerReport(session.player, ReportPeriod(UTC, None, None))
+        report = PlayerReport(session.player, RunPeriod(UTC, None, None))
         return ReportSchemaOutbound.from_orm(report).model_dump()
 
     def test_is_the_contracts_shape(self, session: Session) -> None:

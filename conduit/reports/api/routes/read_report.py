@@ -10,7 +10,8 @@ from conduit.core.times import InboundDay
 from conduit.players.services import GroupPlayers
 from conduit.reports.api.routes.router import router
 from conduit.reports.api.schemas import ReportSchemaOutbound
-from conduit.reports.services import PlayerReport, ReportPeriod
+from conduit.reports.services import PlayerReport
+from conduit.runs.services import RunPeriod
 
 
 @router.get(
@@ -33,4 +34,4 @@ def read_report(
     ),
 ) -> PlayerReport:
     player = GroupPlayers(request.auth.group_id).find(player_id)
-    return PlayerReport(player, ReportPeriod(player.zone, first_day, last_day))
+    return PlayerReport(player, RunPeriod(player.zone, first_day, last_day))
