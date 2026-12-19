@@ -7,6 +7,7 @@ from conduit.core.models import TimeStampedModel
 
 
 class Event(TimeStampedModel):
+    ANSWER = "answer"
     FINISH = "finish"
 
     id = PrefixedIdField(prefix=IdPrefix.EVENT, primary_key=True)
