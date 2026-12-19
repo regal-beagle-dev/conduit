@@ -132,10 +132,13 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   - `conduit/events/`: what happened during a run, the set-aside pile, and whether a run
     is complete.
   - `conduit/saves/`: every version of what a game saved for a player.
+  - `conduit/reports/`: what a player has done, added up when asked. It stores nothing,
+    so it has no models and isn't in `INSTALLED_APPS`.
 - `groups`, `players` and `devices` depend on each other in that order and import only
   core's lower layer. Core's upper layer imports their models. Nothing in core's lower
   layer may import an app, or the imports loop. `runs` sits above all of them,
-  `events` above `runs`, and `saves` beside them.
+  `events` above `runs`, and `saves` beside them. `reports` reads `runs` and `events`,
+  and nothing imports it.
 - `play_through/` is the script that plays through the API over HTTP. It imports nothing
   from `conduit/`, uses only the standard library, and gains each stage's calls.
 - Tests sit in each app's `tests/`. Shared fixtures are in `conduit/conftest.py`.
@@ -182,6 +185,17 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   reason. Nothing a device sends is ever dropped.
 - **A run's state** comes from `RunStatus(run).state()`, worked out when asked and never
   stored, so a late event changes it.
+- **Reading what an event carries** is a `…Reading` class's job: `AnswerReading` and
+  `FinishReading` take an event's data and give back each value, or none when it is
+  missing or the wrong kind. Nothing else looks inside `Event.data`.
+- **A report is worked out when asked** and never stored. `PlayerReport` loads the runs
+  and their events in two queries and feeds a `GameTally` and a `SkillTally`, so a late
+  event changes the next report. Add a number to a report by adding it to a tally.
+- **Days** arrive through `InboundDay.validate` on a query parameter. `ReportPeriod`
+  turns a first and a last day into moments in the player's `zone`.
+- **A query parameter** is `Query(None, alias="from", description=...)`. Ruff's
+  `extend-immutable-calls` lists `ninja.Query` so that default is allowed. Add the next
+  Ninja parameter class there when a route first needs it.
 - **A game's name** is checked with `GameSlug.is_valid`, wherever it arrives.
 - **Things under a player and a game** are addressed as
   `/players/{player_id}/games/{game}/<things>/{id}`, as saves are. A fixed word such as
@@ -250,3 +264,25 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
 - A player has a `timeZone`, by its name, such as `America/New_York`. The lobby sends it
   when adding or changing a player, it is UTC until set, and it comes back wherever a
   player does. Every time on the wire stays UTC.
+- Reports stay at the contract's one address, `GET /players/<player>/report`, covering
+  every game at once.
+- `from` and `to` are days where the player lives, by their `timeZone`, both included.
+- A game's `seconds` is each run from its start to its latest event, in whole seconds.
+  A run with no events adds none.
+- Only a complete run counts as won, lost, tied or completed, and only a complete run
+  can set `bestScore`.
+- An answer the report can't judge is left out of the report and stays kept: one with
+  no skill, no `correct`, or an `attempt` that isn't 1.
+- Suggested for reports and not yet confirmed:
+  - A skill's `answers` counts first tries only, so `percentCorrect` is the right ones
+    out of `answers`.
+  - `runs` counts every run. One still being played is in `runs` and under no ending,
+    as is a complete run whose outcome isn't one of the contract's four.
+  - A run counts on the day it started, however late its events arrive. Answers count
+    whether or not their run was finished.
+  - Running out of time is a miss, and `mostPicked` is null when that is the usual
+    miss. A miss with no `question` counts towards `percentCorrect` and isn't listed.
+  - `percentCorrect` and `medianMs` round a half up. Games and skills are listed by
+    name, and questions missed equally often by their text.
+  - `from` and `to` read any ISO 8601 date and nothing else, and `from` after `to` is a
+    422.

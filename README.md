@@ -12,7 +12,8 @@ is the contract: it changes first, and this code follows.
 - Devices: `PUT /devices/<device>` joins and hands back the cookie, `GET /devices` lists
   them, and `PATCH /devices/<device>` names one.
 - Players: `GET /players` lists them, `POST /players` adds one, and
-  `PATCH /players/<player>` changes one.
+  `PATCH /players/<player>` changes one. A player has a `timeZone`, which says when
+  their day starts.
 - Who is playing: `GET /profile` says, `PUT /profile` starts playing as a player, and
   `DELETE /profile` stops.
 - Sessions and runs: `PUT /sessions/<session>` and `PUT /runs/<run>` record what a
@@ -21,8 +22,11 @@ is the contract: it changes first, and this code follows.
   whatever data the game sends. Nothing sent is dropped.
 - Saves: `PUT /players/<player>/games/<game>/saves/<save>` keeps a version, and
   `GET /players/<player>/games/<game>/saves/current` reads the newest.
+- Reports: `GET /players/<player>/report` adds up what a player has done, over all time
+  or between a `from` and a `to` day. It is worked out when asked, so events that arrive
+  late change it.
 
-Reports and leaderboards are still to come.
+Leaderboards are still to come.
 
 The API describes itself. `/api/v1/openapi.json` is an OpenAPI description generated from
 the running code, open to anything that asks, and `/api/v1/docs` is a page for reading it.
