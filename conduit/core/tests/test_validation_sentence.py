@@ -21,6 +21,7 @@ class TestValidationSentence:
             ("string_type", "nickname must be text"),
             ("dict_type", "nickname must be an object"),
             ("none_required", "nickname must be null"),
+            ("contract_day", "nickname must be a date like 2026-12-17"),
         ],
     )
     def test_says_what_a_field_of_the_wrong_kind_must_be(

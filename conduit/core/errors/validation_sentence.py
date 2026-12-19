@@ -1,7 +1,7 @@
 from typing import Any
 
 from conduit.core.errors.error_response import ErrorResponse
-from conduit.core.times import ContractTime, InboundTime
+from conduit.core.times import ContractTime, InboundDay, InboundTime
 
 
 class ValidationSentence:
@@ -14,6 +14,7 @@ class ValidationSentence:
         "string_type": "{field} must be text",
         "dict_type": "{field} must be an object",
         "none_required": "{field} must be null",
+        InboundDay.ERROR_TYPE: "{field} must be a date like " + InboundDay.EXAMPLE,
         InboundTime.ERROR_TYPE: "{field} must be a time like " + ContractTime.EXAMPLE,
     }
     OWN_SENTENCE_TYPE = "value_error"
