@@ -29,6 +29,13 @@ class TestValidationSentence:
 
         assert str(ValidationSentence(errors)) == sentence
 
+    def test_shows_what_a_time_should_look_like(self) -> None:
+        errors = [self.error("contract_time", "body", "payload", "startedAt")]
+
+        assert str(ValidationSentence(errors)) == (
+            "startedAt must be a time like 2026-12-17T18:30:00Z"
+        )
+
     def test_uses_the_sentence_a_schema_wrote_itself(self) -> None:
         errors = [
             self.error(

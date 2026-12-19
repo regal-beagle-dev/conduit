@@ -1,6 +1,7 @@
 from typing import Any
 
 from conduit.core.errors.error_response import ErrorResponse
+from conduit.core.times import ContractTime, InboundTime
 
 
 class ValidationSentence:
@@ -12,6 +13,7 @@ class ValidationSentence:
         "missing": "{field} is missing",
         "string_type": "{field} must be text",
         "dict_type": "{field} must be an object",
+        InboundTime.ERROR_TYPE: "{field} must be a time like " + ContractTime.EXAMPLE,
     }
     OWN_SENTENCE_TYPE = "value_error"
     BODY_SOURCE = "body"
