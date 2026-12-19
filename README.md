@@ -25,8 +25,10 @@ is the contract: it changes first, and this code follows.
 - Reports: `GET /players/<player>/report` adds up what a player has done, over all time
   or between a `from` and a `to` day. It is worked out when asked, so events that arrive
   late change it.
+- Leaderboards: `GET /games/<game>/leaders` lists up to 20 of the group's players, best
+  first, by `score`, `wins` or `stats.<name>`, over all time or between two days.
 
-Leaderboards are still to come.
+The admin page is still to come.
 
 The API describes itself. `/api/v1/openapi.json` is an OpenAPI description generated from
 the running code, open to anything that asks, and `/api/v1/docs` is a page for reading it.

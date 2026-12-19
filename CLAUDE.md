@@ -128,17 +128,21 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   - `conduit/players/`: players, and adding and changing them.
   - `conduit/devices/`: devices, the cookie, joining, and working out which device is
     calling.
-  - `conduit/runs/`: runs, one game played once within a session.
-  - `conduit/events/`: what happened during a run, the set-aside pile, and whether a run
-    is complete.
+  - `conduit/runs/`: runs, one game played once within a session, and which runs fall
+    between two days.
+  - `conduit/events/`: what happened during a run, the set-aside pile, whether a run is
+    complete, and the readers of what an event carries.
   - `conduit/saves/`: every version of what a game saved for a player.
   - `conduit/reports/`: what a player has done, added up when asked. It stores nothing,
     so it has no models and isn't in `INSTALLED_APPS`.
+  - `conduit/leaderboards/`: a game's players in order, worked out when asked. It stores
+    nothing either.
 - `groups`, `players` and `devices` depend on each other in that order and import only
   core's lower layer. Core's upper layer imports their models. Nothing in core's lower
   layer may import an app, or the imports loop. `runs` sits above all of them,
-  `events` above `runs`, and `saves` beside them. `reports` reads `runs` and `events`,
-  and nothing imports it.
+  `events` above `runs`, and `saves` beside them. `reports` and `leaderboards` read
+  `runs` and `events`, and nothing imports either. What both need lives below them, in
+  `runs` or `events`.
 - `play_through/` is the script that plays through the API over HTTP. It imports nothing
   from `conduit/`, uses only the standard library, and gains each stage's calls.
 - Tests sit in each app's `tests/`. Shared fixtures are in `conduit/conftest.py`.
@@ -186,13 +190,23 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
 - **A run's state** comes from `RunStatus(run).state()`, worked out when asked and never
   stored, so a late event changes it.
 - **Reading what an event carries** is a `…Reading` class's job: `AnswerReading` and
-  `FinishReading` take an event's data and give back each value, or none when it is
-  missing or the wrong kind. Nothing else looks inside `Event.data`.
-- **A report is worked out when asked** and never stored. `PlayerReport` loads the runs
-  and their events in two queries and feeds a `GameTally` and a `SkillTally`, so a late
-  event changes the next report. Add a number to a report by adding it to a tally.
-- **Days** arrive through `InboundDay.validate` on a query parameter. `ReportPeriod`
-  turns a first and a last day into moments in the player's `zone`.
+  `FinishReading`, in the events app, take an event's data and give back each value, or
+  none when it is missing or the wrong kind. Nothing else looks inside `Event.data`.
+- **Runs are loaded with their events** by `PlayedRuns(runs).statuses()`, in two queries
+  however many there are. Each `RunStatus` it hands back holds its events, so its state
+  and its `finish` cost nothing more. The finish is the first one, by seq.
+- **A report is worked out when asked** and never stored. `PlayerReport` feeds a
+  `GameTally` and a `SkillTally`, so a late event changes the next report. Add a number
+  to a report by adding it to a tally.
+- **A leaderboard is worked out when asked** too. `Leaderboard` gives each player one
+  `Standing`, and `LeaderboardBy` reads `by` and picks the kind: `ScoreStanding`,
+  `StatStanding` or `WinsStanding`. A new way to rank is a new standing and a line in
+  `LeaderboardBy`.
+- **Days** arrive through `InboundDay.validate` on a query parameter. `RunPeriod` holds
+  the first and the last day and is told the time zone when it is asked for runs, so
+  one period serves players in different zones.
+- **A name ending in `_at` is always a time**, as is `…At` or a bare `at` on the wire.
+  Name every time that way, and nothing else.
 - **A query parameter** is `Query(None, alias="from", description=...)`. Ruff's
   `extend-immutable-calls` lists `ninja.Query` so that default is allowed. Add the next
   Ninja parameter class there when a route first needs it.
@@ -273,7 +287,7 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   can set `bestScore`.
 - An answer the report can't judge is left out of the report and stays kept: one with
   no skill, no `correct`, or an `attempt` that isn't 1.
-- Suggested for reports and not yet confirmed:
+- Suggested for reports and not objected to:
   - A skill's `answers` counts first tries only, so `percentCorrect` is the right ones
     out of `answers`.
   - `runs` counts every run. One still being played is in `runs` and under no ending,
@@ -286,3 +300,16 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
     name, and questions missed equally often by their text.
   - `from` and `to` read any ISO 8601 date and nothing else, and `from` after `to` is a
     422.
+- A leaderboard's `at` is a time: when the run that set the value finished, and for
+  `wins`, when the latest win finished.
+- Players level on the same value are a tie, listed in no promised order.
+- A `by` that is left out means `score`. One that isn't `score`, `wins` or
+  `stats.<name>` is a 422.
+- Suggested for leaderboards and not objected to:
+  - `from` and `to` are days where each player lives, so the same dates cover different
+    hours for players in different time zones.
+  - Only a complete run counts, and it counts on the day it started.
+  - A player with nothing to show isn't listed: no score, no such stat, or no wins. A
+    stat that isn't a whole number is skipped.
+  - A game nobody has played has an empty board, since the API keeps no list of games.
+  - A best reached twice keeps the first time it was reached.
