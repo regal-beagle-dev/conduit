@@ -225,7 +225,7 @@ class TestProfileApi:
         assert browser.get(self.PATH).json()["nickname"] == "Nova"
         assert Session.objects.count() == 2
 
-    def test_picking_a_player_keeps_the_devices_cookie_fresh(
+    def test_picking_a_player_renews_the_devices_cookie(
         self, as_device: Callable[[Device], Client], device: Device, player: Player
     ) -> None:
         response = self.pick(as_device(device), player.id, self.new_session_id())

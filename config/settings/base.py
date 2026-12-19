@@ -47,8 +47,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 DEVICE_COOKIE_NAME = "arcade_device"
-# Browsers keep a cookie for 400 days at most.
-DEVICE_COOKIE_MAX_AGE = timedelta(days=400)
+DEVICE_COOKIE_MAX_AGE = timedelta(days=30)
 
 LOGGING = {
     "version": 1,

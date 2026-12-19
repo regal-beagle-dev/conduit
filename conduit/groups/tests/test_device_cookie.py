@@ -52,7 +52,7 @@ class TestDeviceCookie:
         assert cookie["secure"]
         assert cookie["samesite"] == "Strict"
 
-    def test_is_sent_only_to_the_api_and_kept_as_long_as_a_browser_allows(
+    def test_is_sent_only_to_the_api_and_kept_for_its_configured_lifetime(
         self, device_id: str
     ) -> None:
         response = HttpResponse()

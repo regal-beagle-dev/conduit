@@ -57,7 +57,7 @@ class TestDevicesApi:
         assert cookie["secure"]
         assert cookie["samesite"] == "Strict"
         assert cookie["path"] == "/api/"
-        assert cookie["max-age"] == 400 * 24 * 60 * 60
+        assert cookie["max-age"] == 30 * 24 * 60 * 60
 
     def test_the_cookie_is_what_the_other_calls_know_the_device_by(
         self, lobby: Client, device_id: str

@@ -156,6 +156,8 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
 - A device's name is null until it is named, then 1 to 40 characters. Names may repeat.
 - `PUT /devices/<device>` hands the cookie back every time, so any browser at home can
   become any device by naming its id.
+- The cookie lasts 30 days and is renewed whenever the device joins or a player is
+  picked. After that the device has to join again, which loses nothing.
 - A write with no `Origin` header is refused like one from another site.
 - A field in a request body that the contract doesn't list is ignored.
 - A body that isn't JSON is a 422.
