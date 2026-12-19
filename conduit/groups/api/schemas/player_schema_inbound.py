@@ -1,12 +1,14 @@
 from typing import Any
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 
 from conduit.groups.api.schemas.base_player_schema import BasePlayerSchema
 from conduit.groups.models import Player
 
 
 class PlayerSchemaInbound(BasePlayerSchema):
+    avatar: dict[str, Any] = Field(default_factory=dict)
+
     @field_validator("nickname")
     @classmethod
     def trimmed_and_not_too_long(cls, value: object) -> str:

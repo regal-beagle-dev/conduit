@@ -150,7 +150,8 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
 - `PUT /profile` records the session with the time the call arrived, and a later
   `PUT /sessions/<same id>` changes nothing. A session id already used by another player
   or device is refused with 422.
-- A nickname is 1 to 20 characters and unique in its group whatever its case. An avatar
+- A nickname is 1 to 20 characters and unique in its group whatever its case.
+- `POST /players` needs only a nickname. An avatar left out is `{}`, and one that is sent
   has to be `{}`.
 - A device's name is null until it is named, then 1 to 40 characters. Names may repeat.
 - `PUT /devices/<device>` hands the cookie back every time, so any browser at home can

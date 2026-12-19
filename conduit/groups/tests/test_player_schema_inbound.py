@@ -40,13 +40,12 @@ class TestPlayerSchemaInbound:
 
         assert "avatar must be {}" in str(refusal.value)
 
-    @pytest.mark.parametrize("missing", ["nickname", "avatar"])
-    def test_needs_both_fields(self, missing: str) -> None:
-        fields = {"nickname": "Comet", "avatar": {}}
-        del fields[missing]
-
+    def test_needs_a_nickname(self) -> None:
         with pytest.raises(ValidationError):
-            PlayerSchemaInbound(**fields)
+            PlayerSchemaInbound(avatar={})
+
+    def test_gives_a_player_an_empty_avatar_when_none_is_sent(self) -> None:
+        assert PlayerSchemaInbound(nickname="Comet").avatar == {}
 
     def test_ignores_a_field_the_contract_doesnt_list(self) -> None:
         player = PlayerSchemaInbound(nickname="Comet", avatar={}, id="plr_mine")

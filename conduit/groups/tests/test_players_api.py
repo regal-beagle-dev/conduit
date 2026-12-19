@@ -75,11 +75,19 @@ class TestPlayersApi:
         assert PrefixedId.is_valid(added.id, IdPrefix.PLAYER)
         assert response.json() == {"id": added.id, "nickname": "Comet", "avatar": {}}
 
+    def test_adding_without_an_avatar_gives_the_player_an_empty_one(
+        self, as_device: Callable[[Device], Client], device: Device
+    ) -> None:
+        response = self.add(as_device(device), {"nickname": "Comet"})
+
+        assert response.status_code == 201
+        assert response.json()["avatar"] == {}
+        assert Player.objects.get().avatar == {}
+
     @pytest.mark.parametrize(
         ("body", "sentence"),
         [
             ({"avatar": {}}, "nickname is missing"),
-            ({"nickname": "Comet"}, "avatar is missing"),
             ({"nickname": "  ", "avatar": {}}, "nickname must be 1 to 20 characters"),
             (
                 {"nickname": "c" * 21, "avatar": {}},
