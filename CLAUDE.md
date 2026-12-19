@@ -12,6 +12,17 @@ beside this one:
 - `../arcade/docs/decisions.md` is how the arcade behaves on purpose, and why.
 - `../arcade/README.md` explains how things get deployed.
 
+Two more pages describe the architecture, and conduit has to keep fitting them. Both are
+Claude Docs, so read them with the Claude Docs connector, not a web fetch.
+
+- [The Arcade: architecture](https://claude.ai/artifact/BDz9hYJKzXSfMVgvYk4jx6) holds the
+  three layers, the nine principles every layer keeps, and the five connections the lab
+  offers.
+- [Conduit: architecture](https://claude.ai/artifact/MLpCmDXwkv2fFnbgHVM4kL) says how
+  conduit meets them, how it is laid out inside, what is built, and what is settled but
+  not on the contract page yet. Update it in the same piece of work whenever the layout,
+  a connection, a stage or a settled answer changes.
+
 ## Rules
 
 - If the contract is missing something, wrong or undecided, stop and ask. Don't fill the
@@ -23,6 +34,8 @@ beside this one:
   the contract.
 - Work in small stages, and wait for an OK before starting one.
 - A model field, setting or dependency is added when something reads it, not before.
+- The arcade's nine principles apply here. The ninth means every version stays pinned,
+  and Dependabot proposes the updates.
 
 ## Coding style
 
