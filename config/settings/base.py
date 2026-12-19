@@ -22,8 +22,10 @@ INSTALLED_APPS = [
     "conduit.groups",
 ]
 
-# The order matters: ApiErrorsMiddleware reshapes what CommonMiddleware refuses.
+# The order matters: HealthzMiddleware answers before the host is checked, and
+# ApiErrorsMiddleware reshapes what CommonMiddleware refuses.
 MIDDLEWARE = [
+    "conduit.core.middleware.HealthzMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "conduit.core.middleware.ApiErrorsMiddleware",
     "django.middleware.common.CommonMiddleware",
