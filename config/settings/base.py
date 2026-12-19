@@ -1,3 +1,4 @@
+from datetime import timedelta
 from pathlib import Path
 
 import environ
@@ -43,6 +44,10 @@ AUTH_PASSWORD_VALIDATORS = [
         "NumericPasswordValidator",
     )
 ]
+
+DEVICE_COOKIE_NAME = "arcade_device"
+# Browsers keep a cookie for 400 days at most.
+DEVICE_COOKIE_MAX_AGE = timedelta(days=400)
 
 LOGGING = {
     "version": 1,
