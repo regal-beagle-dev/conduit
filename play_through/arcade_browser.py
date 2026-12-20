@@ -17,6 +17,9 @@ class ArcadeBrowser:
         self.host = host
         self.cookies: dict[str, str] = {}
 
+    def another(self) -> ArcadeBrowser:
+        return ArcadeBrowser(self.address.geturl(), self.origin, self.host)
+
     def call(
         self,
         method: str,

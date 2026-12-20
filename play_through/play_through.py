@@ -41,6 +41,7 @@ class PlayThrough(Story):
         self.their_day = self.run_started.date()
         self.nickname = f"Comet {secrets.token_hex(3)}"
         self.player: dict[str, Any] = {}
+        self.newest_save_id = DeviceMadeId.new("sav")
 
     def run(self) -> None:
         self.read_the_description()
@@ -207,7 +208,7 @@ class PlayThrough(Story):
 
     def save_and_load(self) -> None:
         saves = f"/api/v1/players/{self.player['id']}/games/{self.game}/saves"
-        newest_id = DeviceMadeId.new("sav")
+        newest_id = self.newest_save_id
         newest = {
             "session": self.session_id,
             "savedAt": self.now_as_javascript_writes_it(),
