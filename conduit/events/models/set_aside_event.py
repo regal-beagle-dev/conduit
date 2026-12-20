@@ -10,6 +10,10 @@ class SetAsideEvent(TimeStampedModel):
     data = models.JSONField(null=True)
     reason = models.CharField(max_length=None)
 
+    class Meta:
+        verbose_name = "set-aside event"
+        verbose_name_plural = "set-aside events"
+
     def __str__(self) -> str:
         return self.reason
 
