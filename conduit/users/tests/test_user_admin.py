@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.contrib.admin.utils import quote
 from django.contrib.auth import authenticate
 from django.test import Client
 
@@ -13,7 +14,7 @@ class TestUserAdmin:
 
     @staticmethod
     def change(user: User) -> str:
-        return f"/admin/users/user/{user.id}/change/"
+        return f"/admin/users/user/{quote(user.id)}/change/"
 
     @classmethod
     def new_user(cls, **more: str) -> dict[str, str]:
@@ -143,7 +144,7 @@ class TestUserAdmin:
 
     def test_a_user_cant_be_deleted(self, signed_in: Client, admin_user: User) -> None:
         response = signed_in.post(
-            f"/admin/users/user/{admin_user.id}/delete/", {"post": "yes"}
+            f"/admin/users/user/{quote(admin_user.id)}/delete/", {"post": "yes"}
         )
 
         assert response.status_code == 403

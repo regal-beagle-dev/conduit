@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.contrib.admin.utils import quote
 from django.test import Client, RequestFactory
 
 from conduit.core.admin import KeptForeverAdmin
@@ -28,7 +29,7 @@ class TestKeptForeverAdmin:
     def test_a_page_built_on_it_refuses_to_delete(
         self, signed_in: Client, admin_user: User
     ) -> None:
-        path = f"/admin/users/user/{admin_user.id}/delete/"
+        path = f"/admin/users/user/{quote(admin_user.id)}/delete/"
 
         assert signed_in.get(path).status_code == 403
         assert signed_in.post(path, {"post": "yes"}).status_code == 403

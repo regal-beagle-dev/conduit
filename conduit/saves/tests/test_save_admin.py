@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from django.contrib.admin.utils import quote
 from django.test import Client
 
 from conduit.core.ids import IdPrefix, PrefixedId
@@ -32,7 +33,7 @@ class TestSaveAdmin:
 
     @staticmethod
     def page_for(save: Save) -> str:
-        return f"/admin/saves/save/{save.id}/change/"
+        return f"/admin/saves/save/{quote(save.id)}/change/"
 
     def test_lists_every_version_with_whose_it_is_and_when(
         self, signed_in: Client, session: Session
@@ -115,7 +116,7 @@ class TestSaveAdmin:
         )
         assert (
             signed_in.post(
-                f"/admin/saves/save/{save.id}/delete/", {"post": "yes"}
+                f"/admin/saves/save/{quote(save.id)}/delete/", {"post": "yes"}
             ).status_code
             == 403
         )

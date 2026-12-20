@@ -1,6 +1,7 @@
 from datetime import timedelta
 from typing import Any
 
+from django.contrib.admin.utils import quote
 from django.test import Client
 from pytest_django import DjangoAssertNumQueries
 
@@ -16,7 +17,7 @@ class TestRunAdmin:
 
     @staticmethod
     def page_for(run: Run) -> str:
-        return f"/admin/runs/run/{run.id}/change/"
+        return f"/admin/runs/run/{quote(run.id)}/change/"
 
     @staticmethod
     def happened(run: Run, seq: int, kind: str = "level", **data: Any) -> Event:
@@ -166,7 +167,7 @@ class TestRunAdmin:
         assert signed_in.get("/admin/runs/run/add/").status_code == 403
         assert (
             signed_in.post(
-                f"/admin/runs/run/{run.id}/delete/", {"post": "yes"}
+                f"/admin/runs/run/{quote(run.id)}/delete/", {"post": "yes"}
             ).status_code
             == 403
         )

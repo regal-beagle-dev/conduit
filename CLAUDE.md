@@ -225,6 +225,9 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
 - **A new admin page goes in `ArcadeAdminSite.SECTIONS`**, which sorts the first page
   into two lists. One left out still shows, under "Everything else". A model Django
   registers that the arcade doesn't want goes in `LEFT_OUT`.
+- **A test builds an admin address with `quote(id)`**, from `django.contrib.admin.utils`.
+  The admin escapes the `_` in an id, so `dev_5C…` typed in raw is read as another id
+  about once in two hundred, and the test fails only then.
 - **What a game sent is shown with `PrettyJson.of`**, which escapes it. Never mark a
   game's data safe by hand.
 - **The admin page's look** is one sheet, `conduit/static/css/arcade-admin.css`, loaded

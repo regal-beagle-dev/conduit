@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 
+from django.contrib.admin.utils import quote
 from django.test import Client
 
 from conduit.core.ids import IdPrefix, PrefixedId
@@ -16,7 +17,7 @@ class TestPlayerAdmin:
 
     @staticmethod
     def change(player: Player) -> str:
-        return f"/admin/players/player/{player.id}/change/"
+        return f"/admin/players/player/{quote(player.id)}/change/"
 
     def test_lists_each_player_with_where_they_live(
         self, signed_in: Client, player: Player
@@ -104,7 +105,7 @@ class TestPlayerAdmin:
 
     def test_a_player_cant_be_deleted(self, signed_in: Client, player: Player) -> None:
         response = signed_in.post(
-            f"/admin/players/player/{player.id}/delete/", {"post": "yes"}
+            f"/admin/players/player/{quote(player.id)}/delete/", {"post": "yes"}
         )
 
         assert response.status_code == 403

@@ -1,7 +1,9 @@
+from django.contrib.admin.utils import quote
 from django.test import Client
 
 from conduit.devices.admin import DeviceAdmin
 from conduit.devices.models import Device
+from conduit.groups.models import Group
 from conduit.players.models import Player
 
 
@@ -10,7 +12,7 @@ class TestDeviceAdmin:
 
     @staticmethod
     def change(device: Device) -> str:
-        return f"/admin/devices/device/{device.id}/change/"
+        return f"/admin/devices/device/{quote(device.id)}/change/"
 
     def test_lists_each_device_with_who_is_playing_on_it(
         self, signed_in: Client, device: Device, player: Player
@@ -66,12 +68,26 @@ class TestDeviceAdmin:
         device.refresh_from_db()
         assert (device.current_player, device.last_seen_at) == (None, seen)
 
+    def test_a_device_whose_id_looks_like_one_of_djangos_escapes_still_opens(
+        self, signed_in: Client, group: Group
+    ) -> None:
+        tricky = Device.objects.create(id="dev_5C" + "y" * 22, group=group)
+        its_page = self.change(tricky)
+
+        listed = signed_in.get(self.LIST).content.decode()
+
+        assert (
+            its_page == "/admin/devices/device/dev_5F5Cyyyyyyyyyyyyyyyyyyyyyy/change/"
+        )
+        assert its_page in listed
+        assert tricky.id in signed_in.get(its_page).content.decode()
+
     def test_a_device_cant_be_added_by_hand(self, signed_in: Client, db: None) -> None:
         assert signed_in.get("/admin/devices/device/add/").status_code == 403
 
     def test_a_device_cant_be_deleted(self, signed_in: Client, device: Device) -> None:
         response = signed_in.post(
-            f"/admin/devices/device/{device.id}/delete/", {"post": "yes"}
+            f"/admin/devices/device/{quote(device.id)}/delete/", {"post": "yes"}
         )
 
         assert response.status_code == 403

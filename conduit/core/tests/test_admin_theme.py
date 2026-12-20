@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from django.conf import settings
+from django.contrib.admin.utils import quote
 from django.contrib.staticfiles import finders
 from django.test import Client
 
@@ -80,7 +81,7 @@ class TestAdminTheme:
         self, signed_in: Client, admin_user: User
     ) -> None:
         page = signed_in.get(
-            f"/admin/users/user/{admin_user.id}/change/"
+            f"/admin/users/user/{quote(admin_user.id)}/change/"
         ).content.decode()
 
         assert '<li><a href="/admin/users/user/">Users</a></li>' in page
