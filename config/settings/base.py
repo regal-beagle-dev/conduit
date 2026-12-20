@@ -58,6 +58,9 @@ AUTH_PASSWORD_VALIDATORS = [
 DEVICE_COOKIE_NAME = "arcade_device"
 DEVICE_COOKIE_MAX_AGE = timedelta(days=30)
 
+FIRST_ADULT_USERNAME = env("FIRST_ADULT_USERNAME", default="")
+FIRST_ADULT_PASSWORD = env("FIRST_ADULT_PASSWORD", default="")
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,

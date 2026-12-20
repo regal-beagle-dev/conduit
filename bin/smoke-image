@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.."
 image="${1:?usage: [SMOKE_PORT=18080] bin/smoke-image <image>}"
 port="${SMOKE_PORT:-18080}"
 name="conduit-smoke-$$"
+adult="grown-up"
+password="a-long-made-up-phrase-$$"
 api="$name-api"
 db="$name-db"
 url="http://127.0.0.1:$port"
@@ -61,6 +63,8 @@ docker run -d --name "$api" --network "$name" -p "127.0.0.1:$port:8080" \
   -e DJANGO_ALLOWED_HOSTS=arcade.test \
   -e ARCADE_ORIGIN=https://arcade.test \
   -e DATABASE_URL=postgres://conduit:conduit@db:5432/conduit \
+  -e FIRST_ADULT_USERNAME="$adult" \
+  -e FIRST_ADULT_PASSWORD="$password" \
   "$image" >/dev/null
 
 wait_for 200 /healthz
@@ -94,6 +98,10 @@ ok "refuses a host name it wasn't given"
 [ "$(status -X DELETE -H 'Host: arcade.test' "$url/api/v1/profile")" = 403 ] \
   || fail "the API took a write that didn't come from the arcade"
 ok "refuses a write that didn't come from the arcade"
+
+docker logs "$api" 2>&1 | grep -q "Made $adult the arcade's first adult" \
+  || fail "the first adult wasn't made when the container started"
+ok "made the first adult on the way up"
 
 uv run --no-project python -m play_through "$url" \
   --origin https://arcade.test --host arcade.test \

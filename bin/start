@@ -2,6 +2,7 @@
 set -eu
 
 python manage.py migrate --noinput
+python manage.py ensure_first_adult
 
 # exec, so gunicorn takes this script's place and hears the signal to stop.
 exec gunicorn config.wsgi:application
