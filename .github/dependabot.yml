@@ -9,6 +9,12 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # A new minor version of Python is moved by hand, together with .python-version.
+    ignore:
+      - dependency-name: python
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-major
 
   - package-ecosystem: github-actions
     directory: /
