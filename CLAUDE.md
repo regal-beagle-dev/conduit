@@ -148,8 +148,11 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   `events` above `runs`, and `saves` beside them. `reports` and `leaderboards` read
   `runs` and `events`, and nothing imports either. What both need lives below them, in
   `runs` or `events`.
-- `play_through/` is the script that plays through the API over HTTP. It imports nothing
-  from `conduit/`, uses only the standard library, and gains each stage's calls.
+- `play_through/` is the script that plays a made-up game through the API over HTTP, on
+  two computers. `PlayThrough` is the first, today. `LatePlay` is the second, sending a
+  run from three days ago with its events out of order. `Story` holds what both use. It
+  imports nothing from `conduit/` and uses only the standard library. A new call gets a
+  step in one of the two.
 - Tests sit in each app's `tests/`. Shared fixtures are in `conduit/conftest.py`.
 
 ## How the code does things
