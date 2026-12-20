@@ -21,7 +21,9 @@ Claude Docs, so read them with the Claude Docs connector, not a web fetch.
 - [Conduit: architecture](https://claude.ai/artifact/MLpCmDXwkv2fFnbgHVM4kL) says how
   conduit meets them, how it is laid out inside, what is built, and what is settled but
   not on the contract page yet. Update it in the same piece of work whenever the layout,
-  a connection, a stage or a settled answer changes.
+  a connection, a stage or a settled answer changes. It has a drawing of the tables,
+  which changes with any model, and two more tabs: Go live, the steps to deploy, and
+  Handoff, where things stand for whoever picks the work up.
 
 ## Rules
 
@@ -30,8 +32,8 @@ Claude Docs, so read them with the Claude Docs connector, not a web fetch.
 - Never edit anything in `../arcade`. The contract page changes first, then the code.
 - Projects agree through the contract and never by reading each other's source. Don't open
   the games, the lobby or the lab to decide how conduit behaves, and don't copy from them.
-- Left out: any frontend, jamma, deployment files, and everything under "Not decided" in
-  the contract.
+- Left out: any frontend but the admin page, jamma, deployment files, and everything
+  under "Not decided" in the contract.
 - Work in small stages, and wait for an OK before starting one.
 - A model field, setting or dependency is added when something reads it, not before.
 - The arcade's nine principles apply here. The ninth means every version stays pinned,
@@ -61,7 +63,7 @@ These were chosen on purpose. Follow them, and ask before changing one.
 - **One app per concept**, with shared code and who is playing in `core`. A new concept
   gets a new app.
 - **One package per kind of class** inside each app: `models/`, `managers/`, `services/`,
-  `auth/`, `cookies/`, `api/` and so on.
+  `auth/`, `cookies/`, `admin/`, `forms/`, `api/` and so on.
 - **Every app's API has the same two packages**, `api/routes/` and `api/schemas/`.
 - **A route is one plain function in its own file**, named after it:
   `devices/api/routes/join_device.py` holds `join_device`. The file shows the method, the
@@ -115,12 +117,15 @@ Run all three checks before calling a stage done: the tests, ruff, and `bin/smok
 
 Laid out like cookiecutter-django, with one package per kind of class inside each app.
 
-- `config/` holds the settings (`base`, `local`, `test`, `production`), `urls.py`, and
-  `api.py`, which joins each app's routers into the API at `/api/v1/`.
+- `config/` holds the settings (`base`, `local`, `test`, `production`), `urls.py`,
+  `api.py`, which joins each app's routers into the API at `/api/v1/`,
+  `arcade_admin_config.py`, which names the admin page's site, and `formats/`, which
+  says how the admin page writes a time.
+- `conduit/templates/admin/` and `conduit/static/css/` hold the admin page's look.
 - `conduit/core/` holds two layers. The lower one is what every app builds on: `ids/`,
   `fields/`, `constraints/`, the abstract `TimeStampedModel`, `errors/`, `middleware/`,
-  `views/`, `probes/`, `times/`, `log_filters/` and `GroupScope`. The upper one is who is
-  playing: the `Session` model, the `Profile` service, and the profile routes in `api/`.
+  `views/`, `probes/`, `times/`, `log_filters/`, `admin/` and `GroupScope`. The upper
+  one is who is playing: the `Session` model, the `Profile` service, and the profile routes in `api/`.
 - Every other concept has its own app, so each can grow on its own:
   - `conduit/users/`: adults, who sign in to the admin page. An adult is a plain Django
     admin user with a `usr_` id.
@@ -210,6 +215,30 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
 - **A query parameter** is `Query(None, alias="from", description=...)`. Ruff's
   `extend-immutable-calls` lists `ninja.Query` so that default is allowed. Add the next
   Ninja parameter class there when a route first needs it.
+- **The admin page** is Django's admin at `/admin/`, served as `ArcadeAdminSite`. A page
+  is one `ModelAdmin` in its app's `admin/` package, registered with `@admin.register`.
+  A page whose columns come from a higher app lives in that app: the runs page is in
+  `events`, because a run's state and outcome are worked out there.
+- **Nothing is deleted from the admin page.** Build a page on `KeptForeverAdmin` when an
+  adult may add or change, on `ReadOnlyAdmin` when they may only read, and a table inside
+  a page on `ReadOnlyInline`. Results are always read-only.
+- **A new admin page goes in `ArcadeAdminSite.SECTIONS`**, which sorts the first page
+  into two lists. One left out still shows, under "Everything else". A model Django
+  registers that the arcade doesn't want goes in `LEFT_OUT`.
+- **What a game sent is shown with `PrettyJson.of`**, which escapes it. Never mark a
+  game's data safe by hand.
+- **The admin page's look** is one sheet, `conduit/static/css/arcade-admin.css`, loaded
+  last by `conduit/templates/admin/base_site.html`. It sets Django's own CSS variables
+  and adds a few rules. Dark is written twice, for the system setting and for the
+  switch, and `test_admin_theme.py` keeps the two the same.
+- **Times on the admin page are UTC and say so**, through `config/formats`.
+- **The admin page's cookies go only to `/admin/`**, as the device's goes only to
+  `/api/`. Django's admin guards its own forms, so there is no CSRF middleware, and
+  the API's writes are guarded by `OriginMiddleware` as before.
+- **The first adult** is made by `FirstAdult`, which `bin/start` runs through
+  `manage.py ensure_first_adult` after migrating. It does nothing once an adult exists.
+- **Style sheets and scripts** are served by WhiteNoise from `/static/`, gathered into
+  the image by `collectstatic` when it is built.
 - **A game's name** is checked with `GameSlug.is_valid`, wherever it arrives.
 - **Things under a player and a game** are addressed as
   `/players/{player_id}/games/{game}/<things>/{id}`, as saves are. A fixed word such as
@@ -305,6 +334,22 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
 - Players level on the same value are a tie, listed in no promised order.
 - A `by` that is left out means `score`. One that isn't `score`, `wins` or
   `stats.<name>` is a 422.
+- The admin page is at `/admin/` on the arcade's address, and its style sheets are at
+  `/static/`. Conduit serves both, so the gateway routes both to it.
+- The admin page has the arcade's own look, not Django's default.
+- The first adult is made when the container starts, from `FIRST_ADULT_USERNAME` and
+  `FIRST_ADULT_PASSWORD`, if there is no adult yet.
+- Nothing can be deleted from the admin page, and sessions, runs, events, saves and the
+  set-aside pile can't be changed there. Anything beyond that is done by hand in a
+  shell.
+- Putting an older save back is not built. It waits for real saves that show what is
+  needed.
+- Suggested for the admin page and not objected to:
+  - It shows every time in UTC.
+  - An adult added there can do everything, and is switched off, not deleted.
+  - A password that is easy to guess stops the container from starting, with the reason.
+  - A player added there before any device has joined makes the group.
+  - A player's nickname and time zone, and a device's name, are all an adult can change.
 - Suggested for leaderboards and not objected to:
   - `from` and `to` are days where each player lives, so the same dates cover different
     hours for players in different time zones.
