@@ -21,40 +21,54 @@ class TestAdminSignIn:
         assert response.status_code == 200
         assert 'name="username"' in response.content.decode()
 
-    def test_an_adult_signs_in_with_their_name_and_password(
-        self, client: Client, adult: User
+    def test_an_admin_signs_in_with_their_name_and_password(
+        self, client: Client, admin_user: User
     ) -> None:
         response = client.post(
-            self.LOGIN, {"username": adult.username, "password": self.PASSWORD}
+            self.LOGIN, {"username": admin_user.username, "password": self.PASSWORD}
         )
 
         assert response.status_code == 302
         assert client.get("/admin/").status_code == 200
 
     def test_a_wrong_password_signs_nobody_in(
-        self, client: Client, adult: User
+        self, client: Client, admin_user: User
     ) -> None:
         response = client.post(
-            self.LOGIN, {"username": adult.username, "password": "not-it"}
+            self.LOGIN, {"username": admin_user.username, "password": "not-it"}
         )
 
         assert response.status_code == 200
         assert client.get("/admin/").status_code == 302
 
-    def test_an_adult_who_was_switched_off_cant_sign_in(
-        self, client: Client, adult: User
+    def test_an_admin_who_was_switched_off_cant_sign_in(
+        self, client: Client, admin_user: User
     ) -> None:
-        User.objects.filter(pk=adult.pk).update(is_active=False)
+        User.objects.filter(pk=admin_user.pk).update(is_active=False)
 
-        client.post(self.LOGIN, {"username": adult.username, "password": self.PASSWORD})
+        client.post(
+            self.LOGIN, {"username": admin_user.username, "password": self.PASSWORD}
+        )
 
         assert client.get("/admin/").status_code == 302
 
-    def test_the_cookie_that_keeps_an_adult_signed_in_goes_only_to_the_admin_page(
-        self, client: Client, adult: User
+    def test_a_user_who_isnt_an_admin_cant_sign_in(
+        self, client: Client, db: None
+    ) -> None:
+        User.objects.create_user("just-a-user", password=self.PASSWORD)
+
+        response = client.post(
+            self.LOGIN, {"username": "just-a-user", "password": self.PASSWORD}
+        )
+
+        assert response.status_code == 200
+        assert client.get("/admin/").status_code == 302
+
+    def test_the_cookie_that_keeps_an_admin_signed_in_goes_only_to_the_admin_page(
+        self, client: Client, admin_user: User
     ) -> None:
         response = client.post(
-            self.LOGIN, {"username": adult.username, "password": self.PASSWORD}
+            self.LOGIN, {"username": admin_user.username, "password": self.PASSWORD}
         )
 
         cookie = response.cookies[settings.SESSION_COOKIE_NAME]
@@ -73,17 +87,19 @@ class TestAdminSignIn:
         assert cookie["httponly"]
         assert cookie["samesite"] == "Strict"
 
-    def test_a_sign_in_form_from_another_site_is_refused(self, adult: User) -> None:
+    def test_a_sign_in_form_from_another_site_is_refused(
+        self, admin_user: User
+    ) -> None:
         careful = Client(enforce_csrf_checks=True)
 
         response = careful.post(
-            self.LOGIN, {"username": adult.username, "password": self.PASSWORD}
+            self.LOGIN, {"username": admin_user.username, "password": self.PASSWORD}
         )
 
         assert response.status_code == 403
 
     def test_a_sign_in_form_from_the_arcades_own_address_is_taken(
-        self, adult: User
+        self, admin_user: User
     ) -> None:
         careful = Client(enforce_csrf_checks=True)
         token = careful.get(self.LOGIN).context["csrf_token"]
@@ -91,7 +107,7 @@ class TestAdminSignIn:
         response = careful.post(
             self.LOGIN,
             {
-                "username": adult.username,
+                "username": admin_user.username,
                 "password": self.PASSWORD,
                 "csrfmiddlewaretoken": str(token),
             },

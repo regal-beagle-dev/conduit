@@ -20,10 +20,10 @@ class PlayerAdmin(KeptForeverAdmin):
     def get_fields(
         self, request: HttpRequest, obj: Player | None = None
     ) -> tuple[str, ...]:
-        chosen_by_an_adult = ("nickname", "time_zone")
+        chosen_by_an_admin = ("nickname", "time_zone")
         if obj is None:
-            return chosen_by_an_adult
-        return (*chosen_by_an_adult, *self.readonly_fields)
+            return chosen_by_an_admin
+        return (*chosen_by_an_admin, *self.readonly_fields)
 
     def get_queryset(self, request: HttpRequest) -> QuerySet:
         players = super().get_queryset(request)

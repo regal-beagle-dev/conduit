@@ -52,13 +52,15 @@ def run(session: Session) -> Run:
 
 
 @pytest.fixture
-def adult(db: None) -> User:
-    return User.objects.create_superuser("grown-up", password="a-long-made-up-phrase")
+def admin_user(db: None) -> User:
+    return User.objects.create_superuser(
+        "first-admin", password="a-long-made-up-phrase"
+    )
 
 
 @pytest.fixture
-def signed_in(client: Client, adult: User) -> Client:
-    client.force_login(adult)
+def signed_in(client: Client, admin_user: User) -> Client:
+    client.force_login(admin_user)
     return client
 
 

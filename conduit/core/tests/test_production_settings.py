@@ -24,7 +24,7 @@ print(database["ENGINE"], database["USER"], database["PASSWORD"], database["HOST
 print(",".join(settings.CSRF_TRUSTED_ORIGINS), settings.SESSION_COOKIE_SECURE,
       settings.CSRF_COOKIE_SECURE)
 print(settings.STORAGES["staticfiles"]["BACKEND"])
-print(repr(settings.FIRST_ADULT_USERNAME), repr(settings.FIRST_ADULT_PASSWORD))
+print(repr(settings.FIRST_ADMIN_USERNAME), repr(settings.FIRST_ADMIN_PASSWORD))
 """
 
     @classmethod
@@ -53,11 +53,11 @@ print(repr(settings.FIRST_ADULT_USERNAME), repr(settings.FIRST_ADULT_PASSWORD))
             "'' ''",
         ]
 
-    def test_take_the_first_adult_from_the_environment_when_it_is_there(self) -> None:
+    def test_take_the_first_admin_from_the_environment_when_it_is_there(self) -> None:
         asked_for = {
             **self.ENVIRONMENT,
-            "FIRST_ADULT_USERNAME": "curtis",
-            "FIRST_ADULT_PASSWORD": "a-long-made-up-phrase",
+            "FIRST_ADMIN_USERNAME": "curtis",
+            "FIRST_ADMIN_PASSWORD": "a-long-made-up-phrase",
         }
 
         loaded = self.load_in_a_fresh_python(asked_for)

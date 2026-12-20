@@ -27,7 +27,7 @@ is the contract: it changes first, and this code follows.
   late change it.
 - Leaderboards: `GET /games/<game>/leaders` lists up to 20 of the group's players, best
   first, by `score`, `wins` or `stats.<name>`, over all time or between two days.
-- The admin page: `/admin/` is where an adult signs in to add and rename players, name
+- The admin page: `/admin/` is where an admin signs in to add and rename players, name
   devices, and read runs, saves and the set-aside pile. Nothing can be deleted there.
 
 The API describes itself. `/api/v1/openapi.json` is an OpenAPI description generated from
@@ -62,21 +62,24 @@ uv run python -m play_through http://127.0.0.1:8080
 ## The admin page
 
 `/admin/` is Django's admin with the arcade's own look, light and dark. It has six pages:
-players, devices, adults, runs, saves and the set-aside pile. Players and devices can be
+players, devices, users, runs, saves and the set-aside pile. Players and devices can be
 added to or renamed. Runs, saves and set-aside events can only be read, and nothing can
 be deleted. Every time is shown in UTC.
 
-The first adult is made when the container starts, if `FIRST_ADULT_USERNAME` and
-`FIRST_ADULT_PASSWORD` are set and no adult exists yet. A password Django would refuse
-on the admin page, such as a short or common one, stops the container with the reason.
-Once someone has signed in, further adults are added on the admin page, and the two
-variables do nothing more.
+Whoever signs in is a user, and being an admin is a box on that user. Only an admin
+can sign in to the admin page, and an admin can do everything on it.
+
+The first admin is made when the container starts, if `FIRST_ADMIN_USERNAME` and
+`FIRST_ADMIN_PASSWORD` are set and no user is an admin yet. A password Django would
+refuse on the admin page, such as a short or common one, stops the container with the
+reason. Once someone has signed in, further users are added on the admin page, and the
+two variables do nothing more.
 
 Locally:
 
 ```sh
-FIRST_ADULT_USERNAME=me FIRST_ADULT_PASSWORD='a long passphrase' \
-  uv run python manage.py ensure_first_adult
+FIRST_ADMIN_USERNAME=me FIRST_ADMIN_PASSWORD='a long passphrase' \
+  uv run python manage.py ensure_first_admin
 uv run python manage.py runserver 8080   # then open http://localhost:8080/admin/
 ```
 
@@ -98,8 +101,8 @@ Every setting comes from the environment:
 | `DATABASE_URL` | yes | `postgres://user:password@host:5432/name`. Percent-encode any odd characters in the password |
 | `DJANGO_ALLOWED_HOSTS` | yes | The host names the API answers to, separated by commas: `arcade.regalbeagle.dev` |
 | `ARCADE_ORIGIN` | yes | Where the arcade's pages are served from: `https://arcade.regalbeagle.dev`. A write from anywhere else is refused |
-| `FIRST_ADULT_USERNAME` | no | The name of the first adult to make, if there is none. Set it with the password, or not at all |
-| `FIRST_ADULT_PASSWORD` | no | That adult's password. It is checked the way the admin page checks one |
+| `FIRST_ADMIN_USERNAME` | no | The name of the first admin to make, if there is none. Set it with the password, or not at all |
+| `FIRST_ADMIN_PASSWORD` | no | That admin's password. It is checked the way the admin page checks one |
 | `DJANGO_LOG_LEVEL` | no | How much to log. `INFO` unless set |
 | `WEB_CONCURRENCY` | no | How many worker processes. 2 unless set |
 | `GUNICORN_CMD_ARGS` | no | Any other [gunicorn option](https://docs.gunicorn.org/en/stable/settings.html) |
@@ -118,7 +121,7 @@ A tag such as `v1.0.0` publishes `ghcr.io/regal-beagle-dev/conduit:v1.0.0`.
 
 The steps, in order and with how to tell each one worked, are on the Go live tab of
 [Conduit: architecture](https://claude.ai/artifact/MLpCmDXwkv2fFnbgHVM4kL#1b05401d-2740).
-In short: push `main`, tag a release, add the first adult's password to the lab's secret,
+In short: push `main`, tag a release, add the first admin's password to the lab's secret,
 add conduit's deploy files and four gateway routes in the `arcade` repo, and sign in at
 `/admin/`.
 

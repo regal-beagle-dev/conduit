@@ -1,3 +1,3 @@
-from conduit.users.services.first_adult import FirstAdult
+from conduit.users.services.first_admin import FirstAdmin
 
-__all__ = ["FirstAdult"]
+__all__ = ["FirstAdmin"]

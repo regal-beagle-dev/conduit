@@ -8,14 +8,14 @@ from conduit.users.models import User
 
 
 class TestReadOnlyInline:
-    def test_lets_an_adult_look_and_nothing_else(
-        self, adult: User, session: Session
+    def test_lets_an_admin_look_and_nothing_else(
+        self, admin_user: User, session: Session
     ) -> None:
         class RunsOfASession(ReadOnlyInline):
             model = Run
 
         request = RequestFactory().get("/admin/")
-        request.user = adult
+        request.user = admin_user
         inline = RunsOfASession(Session, admin.site)
 
         assert inline.has_view_permission(request, session)

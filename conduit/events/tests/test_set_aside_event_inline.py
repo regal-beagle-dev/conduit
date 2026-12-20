@@ -10,10 +10,10 @@ from conduit.users.models import User
 
 class TestSetAsideEventInline:
     def test_shows_what_was_set_aside_and_lets_nobody_touch_it(
-        self, adult: User, run: Run
+        self, admin_user: User, run: Run
     ) -> None:
         request = RequestFactory().get("/admin/")
-        request.user = adult
+        request.user = admin_user
         inline = SetAsideEventInline(Run, admin.site)
 
         assert inline.model is SetAsideEvent

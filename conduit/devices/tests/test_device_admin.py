@@ -30,7 +30,7 @@ class TestDeviceAdmin:
     ) -> None:
         assert DeviceAdmin.NOT_NAMED in signed_in.get(self.LIST).content.decode()
 
-    def test_an_adult_names_a_device(self, signed_in: Client, device: Device) -> None:
+    def test_an_admin_names_a_device(self, signed_in: Client, device: Device) -> None:
         response = signed_in.post(self.change(device), {"name": "Kitchen laptop"})
 
         assert response.status_code == 302

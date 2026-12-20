@@ -12,9 +12,9 @@ from conduit.users.models import User
 
 class TestArcadeAdminSite:
     @staticmethod
-    def asked_by(adult: User) -> HttpRequest:
+    def asked_by(admin_user: User) -> HttpRequest:
         request = RequestFactory().get("/admin/")
-        request.user = adult
+        request.user = admin_user
         return request
 
     @staticmethod
@@ -35,17 +35,17 @@ class TestArcadeAdminSite:
         assert "Django" not in page
 
     def test_sorts_its_pages_into_two_sections_in_a_set_order(
-        self, adult: User
+        self, admin_user: User
     ) -> None:
-        sections = admin.site.get_app_list(self.asked_by(adult))
+        sections = admin.site.get_app_list(self.asked_by(admin_user))
 
         assert self.names_in(sections) == {
-            "The group": ["Players", "Devices", "Adults"],
+            "The group": ["Players", "Devices", "Users"],
             "What was played": ["Runs", "Saves", "Set-aside events"],
         }
 
-    def test_links_each_page_to_its_list(self, adult: User) -> None:
-        sections = admin.site.get_app_list(self.asked_by(adult))
+    def test_links_each_page_to_its_list(self, admin_user: User) -> None:
+        sections = admin.site.get_app_list(self.asked_by(admin_user))
 
         players = sections[0]["models"][0]
 
@@ -64,7 +64,7 @@ class TestArcadeAdminSite:
         assert list(site._registry) == [Player]
 
     def test_shows_a_page_nobody_placed_under_everything_else(
-        self, adult: User, monkeypatch: pytest.MonkeyPatch
+        self, admin_user: User, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         as_django_lists_them = [
             {
@@ -80,15 +80,15 @@ class TestArcadeAdminSite:
             AdminSite, "get_app_list", lambda *asked: as_django_lists_them
         )
 
-        sections = ArcadeAdminSite().get_app_list(self.asked_by(adult))
+        sections = ArcadeAdminSite().get_app_list(self.asked_by(admin_user))
 
         assert self.names_in(sections) == {
             "The group": ["Players"],
             "Everything else": ["Sessions"],
         }
 
-    def test_an_apps_own_page_still_lists_that_app(self, adult: User) -> None:
-        sections = admin.site.get_app_list(self.asked_by(adult), "players")
+    def test_an_apps_own_page_still_lists_that_app(self, admin_user: User) -> None:
+        sections = admin.site.get_app_list(self.asked_by(admin_user), "players")
 
         assert [section["app_label"] for section in sections] == ["players"]
 

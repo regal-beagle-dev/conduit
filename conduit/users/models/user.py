@@ -6,9 +6,18 @@ from conduit.core.ids import IdPrefix
 
 
 class User(AbstractUser):
+    ADMIN = {"is_staff": True, "is_superuser": True}
+
     id = PrefixedIdField(prefix=IdPrefix.USER, auto=True, primary_key=True)
 
     class Meta(AbstractUser.Meta):
-        verbose_name = "adult"
-        verbose_name_plural = "adults"
         constraints = [IdConstraint.for_prefix(IdPrefix.USER)]
+
+    @property
+    def is_admin(self) -> bool:
+        return self.is_staff and self.is_superuser
+
+    @is_admin.setter
+    def is_admin(self, allowed: bool) -> None:
+        self.is_staff = allowed
+        self.is_superuser = allowed

@@ -7,9 +7,11 @@ from conduit.users.models import User
 
 
 class TestReadOnlyAdmin:
-    def test_lets_an_adult_look_and_nothing_else(self, adult: User, run: Run) -> None:
+    def test_lets_an_admin_look_and_nothing_else(
+        self, admin_user: User, run: Run
+    ) -> None:
         request = RequestFactory().get("/admin/")
-        request.user = adult
+        request.user = admin_user
         page = ReadOnlyAdmin(Run, admin.site)
 
         assert page.has_view_permission(request, run)

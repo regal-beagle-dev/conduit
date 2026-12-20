@@ -10,10 +10,10 @@ from conduit.users.models import User
 
 class TestEventInline:
     def test_shows_a_runs_events_and_lets_nobody_touch_them(
-        self, adult: User, run: Run
+        self, admin_user: User, run: Run
     ) -> None:
         request = RequestFactory().get("/admin/")
-        request.user = adult
+        request.user = admin_user
         inline = EventInline(Run, admin.site)
 
         assert inline.model is Event

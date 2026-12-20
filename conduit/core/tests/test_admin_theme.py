@@ -61,10 +61,10 @@ class TestAdminTheme:
         assert missing == set()
 
     def test_shows_times_in_utc_and_says_so(
-        self, signed_in: Client, adult: User
+        self, signed_in: Client, admin_user: User
     ) -> None:
         signed_in_at = datetime(2026, 12, 17, 18, 30, tzinfo=UTC)
-        User.objects.filter(pk=adult.pk).update(last_login=signed_in_at)
+        User.objects.filter(pk=admin_user.pk).update(last_login=signed_in_at)
 
         page = signed_in.get("/admin/users/user/").content.decode()
 
@@ -73,16 +73,18 @@ class TestAdminTheme:
     def test_names_a_list_after_what_it_lists(self, signed_in: Client) -> None:
         page = signed_in.get("/admin/users/user/").content.decode()
 
-        assert "<h1>Adults</h1>" in page
-        assert '<li aria-current="page">Adults</li>' in page
+        assert "<h1>Users</h1>" in page
+        assert '<li aria-current="page">Users</li>' in page
 
     def test_leads_back_from_a_page_to_its_list(
-        self, signed_in: Client, adult: User
+        self, signed_in: Client, admin_user: User
     ) -> None:
-        page = signed_in.get(f"/admin/users/user/{adult.id}/change/").content.decode()
+        page = signed_in.get(
+            f"/admin/users/user/{admin_user.id}/change/"
+        ).content.decode()
 
-        assert '<li><a href="/admin/users/user/">Adults</a></li>' in page
-        assert f'<li aria-current="page">{adult.username}</li>' in page
+        assert '<li><a href="/admin/users/user/">Users</a></li>' in page
+        assert f'<li aria-current="page">{admin_user.username}</li>' in page
 
     def test_the_first_page_has_no_list_of_recent_actions(
         self, signed_in: Client

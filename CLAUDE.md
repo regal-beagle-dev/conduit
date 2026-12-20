@@ -127,8 +127,8 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   `views/`, `probes/`, `times/`, `log_filters/`, `admin/` and `GroupScope`. The upper
   one is who is playing: the `Session` model, the `Profile` service, and the profile routes in `api/`.
 - Every other concept has its own app, so each can grow on its own:
-  - `conduit/users/`: adults, who sign in to the admin page. An adult is a plain Django
-    admin user with a `usr_` id.
+  - `conduit/users/`: users, who sign in. A user is a plain Django user with a `usr_`
+    id, and `User.is_admin` says whether they may use the admin page.
   - `conduit/groups/`: the group, and the rule that there is one.
   - `conduit/players/`: players, and adding and changing them.
   - `conduit/devices/`: devices, the cookie, joining, and working out which device is
@@ -220,7 +220,7 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   A page whose columns come from a higher app lives in that app: the runs page is in
   `events`, because a run's state and outcome are worked out there.
 - **Nothing is deleted from the admin page.** Build a page on `KeptForeverAdmin` when an
-  adult may add or change, on `ReadOnlyAdmin` when they may only read, and a table inside
+  admin may add or change, on `ReadOnlyAdmin` when they may only read, and a table inside
   a page on `ReadOnlyInline`. Results are always read-only.
 - **A new admin page goes in `ArcadeAdminSite.SECTIONS`**, which sorts the first page
   into two lists. One left out still shows, under "Everything else". A model Django
@@ -235,8 +235,13 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
 - **The admin page's cookies go only to `/admin/`**, as the device's goes only to
   `/api/`. Django's admin guards its own forms, so there is no CSRF middleware, and
   the API's writes are guarded by `OriginMiddleware` as before.
-- **The first adult** is made by `FirstAdult`, which `bin/start` runs through
-  `manage.py ensure_first_adult` after migrating. It does nothing once an adult exists.
+- **Who signs in is a user, and admin is a flag.** `User.is_admin` is true when both of
+  Django's `is_staff` and `is_superuser` are, and setting it sets both. The users page
+  shows it as one box. Never call a user an adult: adults may play one day, and age is
+  not what lets someone run the arcade.
+- **The first admin** is made by `FirstAdmin`, which `bin/start` runs through
+  `manage.py ensure_first_admin` after migrating. It does nothing once a user is an
+  admin.
 - **Style sheets and scripts** are served by WhiteNoise from `/static/`, gathered into
   the image by `collectstatic` when it is built.
 - **A game's name** is checked with `GameSlug.is_valid`, wherever it arrives.
@@ -337,8 +342,11 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
 - The admin page is at `/admin/` on the arcade's address, and its style sheets are at
   `/static/`. Conduit serves both, so the gateway routes both to it.
 - The admin page has the arcade's own look, not Django's default.
-- The first adult is made when the container starts, from `FIRST_ADULT_USERNAME` and
-  `FIRST_ADULT_PASSWORD`, if there is no adult yet.
+- Whoever signs in to the admin page is a user, and being an admin is a flag on that
+  user. The contract page calls this person an adult, which is to change: an adult may
+  be a player one day.
+- The first admin is made when the container starts, from `FIRST_ADMIN_USERNAME` and
+  `FIRST_ADMIN_PASSWORD`, if no user is an admin yet.
 - Nothing can be deleted from the admin page, and sessions, runs, events, saves and the
   set-aside pile can't be changed there. Anything beyond that is done by hand in a
   shell.
@@ -346,10 +354,11 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   needed.
 - Suggested for the admin page and not objected to:
   - It shows every time in UTC.
-  - An adult added there can do everything, and is switched off, not deleted.
+  - A user added there is an admin unless the box is unticked, and is switched off,
+    not deleted. A user who isn't an admin can't sign in anywhere yet.
   - A password that is easy to guess stops the container from starting, with the reason.
   - A player added there before any device has joined makes the group.
-  - A player's nickname and time zone, and a device's name, are all an adult can change.
+  - A player's nickname and time zone, and a device's name, are all an admin can change.
 - Suggested for leaderboards and not objected to:
   - `from` and `to` are days where each player lives, so the same dates cover different
     hours for players in different time zones.

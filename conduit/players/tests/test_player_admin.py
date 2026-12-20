@@ -50,7 +50,7 @@ class TestPlayerAdmin:
     ) -> None:
         assert "Comet" in signed_in.get(self.LIST).content.decode()
 
-    def test_an_adult_adds_a_player(self, signed_in: Client, group: Group) -> None:
+    def test_an_admin_adds_a_player(self, signed_in: Client, group: Group) -> None:
         response = signed_in.post(
             self.ADD, {"nickname": "Vega", "time_zone": "Europe/London"}
         )
@@ -60,7 +60,7 @@ class TestPlayerAdmin:
         assert (vega.group, vega.nickname) == (group, "Vega")
         assert (vega.time_zone, vega.avatar) == ("Europe/London", {})
 
-    def test_the_form_to_add_a_player_asks_only_for_what_an_adult_chooses(
+    def test_the_form_to_add_a_player_asks_only_for_what_an_admin_chooses(
         self, signed_in: Client, group: Group
     ) -> None:
         page = signed_in.get(self.ADD).content.decode()
@@ -69,7 +69,7 @@ class TestPlayerAdmin:
         assert 'name="time_zone"' in page
         assert "plr_" not in page
 
-    def test_an_adult_renames_a_player_and_moves_their_time_zone(
+    def test_an_admin_renames_a_player_and_moves_their_time_zone(
         self, signed_in: Client, player: Player
     ) -> None:
         response = signed_in.post(

@@ -5,22 +5,26 @@ from django.db import IntegrityError, transaction
 from conduit.users.models import User
 
 
-class FirstAdult:
-    ALREADY_THERE = "The arcade already has an adult, so none was made"
+class FirstAdmin:
+    ALREADY_THERE = "The arcade already has an admin, so none was made"
     NOT_ASKED_FOR = (
-        "The arcade has no adult yet. Set FIRST_ADULT_USERNAME and "
-        "FIRST_ADULT_PASSWORD to make one"
+        "The arcade has no admin yet. Set FIRST_ADMIN_USERNAME and "
+        "FIRST_ADMIN_PASSWORD to make one"
     )
-    MADE = "Made {username} the arcade's first adult"
-    HALF_SET = "FIRST_ADULT_USERNAME and FIRST_ADULT_PASSWORD have to be set together"
-    TOO_WEAK = "FIRST_ADULT_PASSWORD can't be used: {reasons}"
+    MADE = "Made {username} the arcade's first admin"
+    HALF_SET = "FIRST_ADMIN_USERNAME and FIRST_ADMIN_PASSWORD have to be set together"
+    TOO_WEAK = "FIRST_ADMIN_PASSWORD can't be used: {reasons}"
+    NAME_TAKEN = (
+        "FIRST_ADMIN_USERNAME is the name of a user who isn't an admin. Choose "
+        "another name"
+    )
 
     def __init__(self, username: str, password: str) -> None:
         self.username = username
         self.password = password
 
     def ensure(self) -> str:
-        if User.objects.exists():
+        if self._there_is_an_admin():
             return self.ALREADY_THERE
         if not self.username and not self.password:
             return self.NOT_ASKED_FOR
@@ -30,9 +34,15 @@ class FirstAdult:
         try:
             with transaction.atomic():
                 User.objects.create_superuser(self.username, password=self.password)
-        except IntegrityError:
-            return self.ALREADY_THERE
+        except IntegrityError as refusal:
+            if self._there_is_an_admin():
+                return self.ALREADY_THERE
+            raise ImproperlyConfigured(self.NAME_TAKEN) from refusal
         return self.MADE.format(username=self.username)
+
+    @staticmethod
+    def _there_is_an_admin() -> bool:
+        return User.objects.filter(**User.ADMIN).exists()
 
     def _refuse_a_weak_password(self) -> None:
         try:
