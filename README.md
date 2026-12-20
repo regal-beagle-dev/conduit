@@ -64,6 +64,43 @@ ARCADE_ORIGIN=http://127.0.0.1:8080 uv run python manage.py runserver 8080
 uv run python -m play_through http://127.0.0.1:8080
 ```
 
+## Stand it up at home
+
+This runs the real container on one machine, with a clean database, before anything is
+deployed. Put the machine's own address on the home network in place of `192.168.1.20`.
+
+```sh
+docker compose up -d --wait                                   # Postgres
+docker compose exec postgres createdb -U conduit arcade_home  # a clean database
+docker build -t conduit:dev .
+docker run -d --name conduit-home --network conduit_default -p 8080:8080 \
+  -e DJANGO_SECRET_KEY="$(openssl rand -hex 32)" \
+  -e DATABASE_URL=postgres://conduit:conduit@postgres:5432/arcade_home \
+  -e DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,192.168.1.20 \
+  -e ARCADE_ORIGIN=http://localhost:8080 \
+  -e FIRST_ADMIN_USERNAME=me \
+  -e FIRST_ADMIN_PASSWORD='a long passphrase' \
+  conduit:dev
+docker logs conduit-home   # the migrations, then "Made me the arcade's first admin"
+```
+
+Then try it:
+
+- On that machine, open `http://localhost:8080/admin/` and sign in, and read the API at
+  `http://localhost:8080/api/v1/docs`.
+- From any other device at home, open `http://192.168.1.20:8080/healthz` and
+  `http://192.168.1.20:8080/api/v1/docs`.
+- From any machine with this repository, play the made-up game against it:
+  `uv run python -m play_through http://192.168.1.20:8080 --origin http://localhost:8080`.
+  The players and runs it makes then show on the admin page.
+
+One limit: every cookie is marked Secure, so a browser keeps them only over HTTPS or on
+`localhost`. Signing in to the admin page from another device, and a lobby or a game
+joining from one, need the arcade's real HTTPS address, which the lab's gateway gives.
+
+To stop it, `docker rm -f conduit-home`. Its data stays in the `arcade_home` database
+until `docker compose exec postgres dropdb -U conduit arcade_home`.
+
 ## The admin page
 
 `/admin/` is Django's admin with the arcade's own look, light and dark. It has six pages:
