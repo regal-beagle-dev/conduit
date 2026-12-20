@@ -34,7 +34,7 @@ class Player(TimeStampedModel):
         ]
 
     def __str__(self) -> str:
-        return f"{self.nickname} ({self.id})"
+        return self.nickname
 
     @property
     def zone(self) -> ZoneInfo:

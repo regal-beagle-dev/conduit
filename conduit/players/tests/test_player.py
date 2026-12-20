@@ -14,6 +14,9 @@ class TestPlayer:
     def test_gets_a_plr_id(self, player: Player) -> None:
         assert PrefixedId.is_valid(player.id, IdPrefix.PLAYER)
 
+    def test_is_called_by_its_nickname(self, player: Player) -> None:
+        assert str(player) == "Comet"
+
     def test_starts_with_an_empty_avatar(self, player: Player) -> None:
         assert player.avatar == {}
 

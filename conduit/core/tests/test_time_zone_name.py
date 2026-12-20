@@ -30,3 +30,12 @@ class TestTimeZoneName:
     def test_starts_as_utc(self) -> None:
         assert TimeZoneName.DEFAULT == "UTC"
         assert TimeZoneName.is_valid(TimeZoneName.DEFAULT)
+
+    def test_offers_every_zone_once_in_order_of_name(self) -> None:
+        choices = TimeZoneName.choices()
+        names = [name for name, _ in choices]
+
+        assert ("America/New_York", "America/New_York") in choices
+        assert ("UTC", "UTC") in choices
+        assert names == sorted(set(names))
+        assert all(TimeZoneName.is_valid(name) for name in names)

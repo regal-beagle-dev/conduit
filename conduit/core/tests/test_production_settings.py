@@ -21,6 +21,10 @@ print(settings.SECRET_KEY, settings.DEBUG, ",".join(settings.ALLOWED_HOSTS))
 print(settings.ARCADE_ORIGIN)
 print(database["ENGINE"], database["USER"], database["PASSWORD"], database["HOST"],
       database["PORT"], database["NAME"], database["OPTIONS"]["connect_timeout"])
+print(",".join(settings.CSRF_TRUSTED_ORIGINS), settings.SESSION_COOKIE_SECURE,
+      settings.CSRF_COOKIE_SECURE)
+print(settings.STORAGES["staticfiles"]["BACKEND"])
+print(repr(settings.FIRST_ADMIN_USERNAME), repr(settings.FIRST_ADMIN_PASSWORD))
 """
 
     @classmethod
@@ -44,7 +48,22 @@ print(database["ENGINE"], database["USER"], database["PASSWORD"], database["HOST
             "a-secret-from-the-environment False arcade.regalbeagle.dev,conduit",
             "https://arcade.regalbeagle.dev",
             "django.db.backends.postgresql someone hunter2 db.internal 6543 arcade 3",
+            "https://arcade.regalbeagle.dev True True",
+            "whitenoise.storage.CompressedManifestStaticFilesStorage",
+            "'' ''",
         ]
+
+    def test_take_the_first_admin_from_the_environment_when_it_is_there(self) -> None:
+        asked_for = {
+            **self.ENVIRONMENT,
+            "FIRST_ADMIN_USERNAME": "curtis",
+            "FIRST_ADMIN_PASSWORD": "a-long-made-up-phrase",
+        }
+
+        loaded = self.load_in_a_fresh_python(asked_for)
+
+        assert loaded.returncode == 0, loaded.stderr
+        assert loaded.stdout.splitlines()[-1] == "'curtis' 'a-long-made-up-phrase'"
 
     @pytest.mark.parametrize(
         "missing",

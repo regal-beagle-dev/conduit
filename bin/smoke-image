@@ -5,6 +5,9 @@ cd "$(dirname "$0")/.."
 image="${1:?usage: [SMOKE_PORT=18080] bin/smoke-image <image>}"
 port="${SMOKE_PORT:-18080}"
 name="conduit-smoke-$$"
+admin="first-admin"
+password="a-long-made-up-phrase-$$"
+work="$(mktemp -d)"
 api="$name-api"
 db="$name-db"
 url="http://127.0.0.1:$port"
@@ -12,6 +15,7 @@ url="http://127.0.0.1:$port"
 cleanup() {
   docker rm -f "$api" "$db" >/dev/null 2>&1 || true
   docker network rm "$name" >/dev/null 2>&1 || true
+  rm -rf "$work"
 }
 trap cleanup EXIT
 trap 'exit 1' INT TERM
@@ -61,6 +65,8 @@ docker run -d --name "$api" --network "$name" -p "127.0.0.1:$port:8080" \
   -e DJANGO_ALLOWED_HOSTS=arcade.test \
   -e ARCADE_ORIGIN=https://arcade.test \
   -e DATABASE_URL=postgres://conduit:conduit@db:5432/conduit \
+  -e FIRST_ADMIN_USERNAME="$admin" \
+  -e FIRST_ADMIN_PASSWORD="$password" \
   "$image" >/dev/null
 
 wait_for 200 /healthz
@@ -94,6 +100,44 @@ ok "refuses a host name it wasn't given"
 [ "$(status -X DELETE -H 'Host: arcade.test' "$url/api/v1/profile")" = 403 ] \
   || fail "the API took a write that didn't come from the arcade"
 ok "refuses a write that didn't come from the arcade"
+
+docker logs "$api" 2>&1 | grep -q "Made $admin the arcade's first admin" \
+  || fail "the first admin wasn't made when the container started"
+ok "made the first admin on the way up"
+
+# cookie <name>: that cookie's value, from the headers of the last admin call.
+cookie() { sed -n "s/^[Ss]et-[Cc]ookie: $1=\([^;]*\).*/\1/p" "$work/headers" | tail -1; }
+
+curl -s -m 5 -D "$work/headers" -o "$work/login.html" -H 'Host: arcade.test' \
+  "$url/admin/login/"
+grep -q 'name="username"' "$work/login.html" \
+  || fail "the admin page's sign-in form didn't load"
+sheet="$(grep -o '/static/css/arcade-admin[^"]*' "$work/login.html" | head -1)"
+[ -n "$sheet" ] && [ "$(status -H 'Host: arcade.test' "$url$sheet")" = 200 ] \
+  || fail "the admin page's own style sheet wasn't served: '$sheet'"
+ok "serves the admin page's sign-in form and its style sheet, $sheet"
+
+form_cookie="$(cookie csrftoken)"
+form_token="$(sed -n 's/.*name="csrfmiddlewaretoken" value="\([^"]*\)".*/\1/p' \
+  "$work/login.html" | head -1)"
+# sign_in <origin>: the status of posting the sign-in form as if from that address.
+sign_in() {
+  status -X POST -D "$work/headers" -H 'Host: arcade.test' -H "Origin: $1" \
+    -H "Cookie: csrftoken=$form_cookie" \
+    --data-urlencode "csrfmiddlewaretoken=$form_token" \
+    --data-urlencode "username=$admin" --data-urlencode "password=$password" \
+    --data-urlencode "next=/admin/" "$url/admin/login/"
+}
+[ "$(sign_in https://not-the-arcade.example)" = 403 ] \
+  || fail "the admin page took a sign-in sent from another site"
+[ "$(sign_in https://arcade.test)" = 302 ] \
+  || fail "the first admin couldn't sign in to the admin page"
+session="$(cookie sessionid)"
+[ "$(status -H 'Host: arcade.test' -H "Cookie: sessionid=$session" "$url/admin/")" = 200 ] \
+  || fail "the admin page didn't open for the admin who signed in"
+[ "$(status -H 'Host: arcade.test' "$url/admin/")" = 302 ] \
+  || fail "the admin page opened for someone who hasn't signed in"
+ok "lets the first admin sign in, and nobody else"
 
 uv run --no-project python -m play_through "$url" \
   --origin https://arcade.test --host arcade.test \

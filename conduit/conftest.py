@@ -12,6 +12,7 @@ from conduit.devices.models import Device
 from conduit.groups.models import Group
 from conduit.players.models import Player
 from conduit.runs.models import Run
+from conduit.users.models import User
 
 
 @pytest.fixture
@@ -48,6 +49,19 @@ def run(session: Session) -> Run:
         version="v1.0.1",
         started_at=timezone.now(),
     )
+
+
+@pytest.fixture
+def admin_user(db: None) -> User:
+    return User.objects.create_superuser(
+        "first-admin", password="a-long-made-up-phrase"
+    )
+
+
+@pytest.fixture
+def signed_in(client: Client, admin_user: User) -> Client:
+    client.force_login(admin_user)
+    return client
 
 
 @pytest.fixture

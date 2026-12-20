@@ -69,7 +69,7 @@ class SaveKeeper:
     @staticmethod
     def _newest(player: Player, game: str) -> Save | None:
         saves = Save.objects.filter(player=player, game=game)
-        return saves.order_by("-saved_at", "-created_at").first()
+        return saves.order_by(*Save.NEWEST_FIRST).first()
 
     @staticmethod
     def _bytes_in(data: Any) -> int:

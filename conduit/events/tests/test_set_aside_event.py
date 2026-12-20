@@ -27,6 +27,10 @@ class TestSetAsideEvent:
         assert kept.created_at is not None
         assert list(run.set_aside_events.all()) == [kept]
 
+    def test_is_called_a_set_aside_event(self) -> None:
+        assert SetAsideEvent._meta.verbose_name == "set-aside event"
+        assert SetAsideEvent._meta.verbose_name_plural == "set-aside events"
+
     def test_keeps_its_run_from_being_deleted(self, run: Run) -> None:
         SetAsideEvent.objects.create(run=run, data={}, reason="id is missing")
 
