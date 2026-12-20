@@ -1,12 +1,29 @@
+import pytest
 from django.contrib import admin
+from django.contrib.admin import AdminSite
 from django.contrib.auth.models import Group as PermissionGroup
-from django.test import Client
+from django.http import HttpRequest
+from django.test import Client, RequestFactory
 
 from conduit.core.admin import ArcadeAdminSite
 from conduit.players.models import Player
+from conduit.users.models import User
 
 
 class TestArcadeAdminSite:
+    @staticmethod
+    def asked_by(adult: User) -> HttpRequest:
+        request = RequestFactory().get("/admin/")
+        request.user = adult
+        return request
+
+    @staticmethod
+    def names_in(sections: list[dict]) -> dict[str, list[str]]:
+        return {
+            section["name"]: [page["name"] for page in section["models"]]
+            for section in sections
+        }
+
     def test_is_the_site_the_admin_page_uses(self) -> None:
         assert isinstance(admin.site, ArcadeAdminSite)
 
@@ -16,6 +33,23 @@ class TestArcadeAdminSite:
         assert "<title>Run the arcade | The Arcade</title>" in page
         assert '<a href="/admin/">The Arcade</a>' in page
         assert "Django" not in page
+
+    def test_sorts_its_pages_into_two_sections_in_a_set_order(
+        self, adult: User
+    ) -> None:
+        sections = admin.site.get_app_list(self.asked_by(adult))
+
+        assert self.names_in(sections) == {
+            "The group": ["Players", "Devices", "Adults"],
+            "What was played": ["Runs", "Saves", "Set-aside events"],
+        }
+
+    def test_links_each_page_to_its_list(self, adult: User) -> None:
+        sections = admin.site.get_app_list(self.asked_by(adult))
+
+        players = sections[0]["models"][0]
+
+        assert players["admin_url"] == "/admin/players/player/"
 
     def test_leaves_out_djangos_permission_groups(self, signed_in: Client) -> None:
         assert PermissionGroup not in admin.site._registry
@@ -28,6 +62,35 @@ class TestArcadeAdminSite:
         site.register([PermissionGroup, Player])
 
         assert list(site._registry) == [Player]
+
+    def test_shows_a_page_nobody_placed_under_everything_else(
+        self, adult: User, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        as_django_lists_them = [
+            {
+                "app_label": "core",
+                "models": [{"object_name": "Session", "name": "Sessions"}],
+            },
+            {
+                "app_label": "players",
+                "models": [{"object_name": "Player", "name": "Players"}],
+            },
+        ]
+        monkeypatch.setattr(
+            AdminSite, "get_app_list", lambda *asked: as_django_lists_them
+        )
+
+        sections = ArcadeAdminSite().get_app_list(self.asked_by(adult))
+
+        assert self.names_in(sections) == {
+            "The group": ["Players"],
+            "Everything else": ["Sessions"],
+        }
+
+    def test_an_apps_own_page_still_lists_that_app(self, adult: User) -> None:
+        sections = admin.site.get_app_list(self.asked_by(adult), "players")
+
+        assert [section["app_label"] for section in sections] == ["players"]
 
     def test_has_no_sidebar(self, signed_in: Client) -> None:
         page = signed_in.get("/admin/users/user/").content.decode()
