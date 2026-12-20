@@ -8,6 +8,8 @@ from conduit.core.slugs import GameSlug
 
 
 class Save(TimeStampedModel):
+    NEWEST_FIRST = ("-saved_at", "-created_at")
+
     id = PrefixedIdField(prefix=IdPrefix.SAVE, primary_key=True)
     player = models.ForeignKey(
         "players.Player", on_delete=models.PROTECT, related_name="saves"

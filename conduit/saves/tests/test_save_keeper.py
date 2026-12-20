@@ -94,6 +94,19 @@ class TestSaveKeeper:
 
         assert current.data == {"chapter": "bridge"}
 
+    def test_when_each_arrived_settles_a_tie_not_where_it_sits_in_the_table(
+        self, keeper: SaveKeeper, session: Session
+    ) -> None:
+        gate = self.keep(keeper, session, {"chapter": "gate"})
+        self.keep(keeper, session, {"chapter": "bridge"})
+        Save.objects.filter(pk=gate.pk).update(
+            created_at=timezone.now() + timedelta(hours=1)
+        )
+
+        current = keeper.current(session.player_id, "tic-tac-toe")
+
+        assert current.data == {"chapter": "gate"}
+
     def test_each_game_has_its_own_current_save(
         self, keeper: SaveKeeper, session: Session
     ) -> None:
