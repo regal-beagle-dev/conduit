@@ -38,14 +38,14 @@ class PlayerRoster:
             with transaction.atomic():
                 player.save()
         except IntegrityError as refusal:
-            if self._someone_else_has_the_nickname_of(player):
+            if self.has_another_called(player.nickname, apart_from=player):
                 raise ApiError(422, self.NICKNAME_TAKEN) from refusal
             raise
         return player
 
-    def _someone_else_has_the_nickname_of(self, player: Player) -> bool:
-        others = Player.objects.filter(group_id=self.group_id).exclude(pk=player.pk)
+    def has_another_called(self, nickname: str, apart_from: Player) -> bool:
+        others = Player.objects.filter(group_id=self.group_id).exclude(pk=apart_from.pk)
         same_nickname = others.alias(lowered=Lower("nickname")).filter(
-            lowered=Lower(Value(player.nickname))
+            lowered=Lower(Value(nickname))
         )
         return same_nickname.exists()

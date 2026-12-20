@@ -88,3 +88,22 @@ class TestPlayerRoster:
     ) -> None:
         with pytest.raises(IntegrityError):
             PlayerRoster(group.id).change(player, {"avatar": None})
+
+    @pytest.mark.parametrize("nickname", ["Comet", "comet", "COMET"])
+    def test_knows_when_another_player_has_a_nickname(
+        self, group: Group, player: Player, nickname: str
+    ) -> None:
+        newcomer = Player(group=group)
+
+        assert PlayerRoster(group.id).has_another_called(nickname, newcomer)
+
+    def test_a_players_own_nickname_isnt_someone_elses(
+        self, group: Group, player: Player
+    ) -> None:
+        assert not PlayerRoster(group.id).has_another_called("Comet", player)
+
+    def test_a_nickname_in_another_group_isnt_taken_here(self, player: Player) -> None:
+        another_group = Group.objects.create()
+        newcomer = Player(group=another_group)
+
+        assert not PlayerRoster(another_group.id).has_another_called("Comet", newcomer)
