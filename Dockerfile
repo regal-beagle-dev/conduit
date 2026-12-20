@@ -2,7 +2,7 @@
 
 FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 
-FROM python:3.14.11-slim AS build
+FROM python:3.15.2-slim AS build
 
 COPY --from=uv /uv /usr/local/bin/uv
 
@@ -20,7 +20,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev
 
 
-FROM python:3.14.11-slim
+FROM python:3.15.2-slim
 
 # The user is a number, not a name: a cluster told to refuse root can only check a number.
 RUN groupadd --gid 10001 conduit \
