@@ -7,6 +7,7 @@ port="${SMOKE_PORT:-18080}"
 name="conduit-smoke-$$"
 adult="grown-up"
 password="a-long-made-up-phrase-$$"
+work="$(mktemp -d)"
 api="$name-api"
 db="$name-db"
 url="http://127.0.0.1:$port"
@@ -14,6 +15,7 @@ url="http://127.0.0.1:$port"
 cleanup() {
   docker rm -f "$api" "$db" >/dev/null 2>&1 || true
   docker network rm "$name" >/dev/null 2>&1 || true
+  rm -rf "$work"
 }
 trap cleanup EXIT
 trap 'exit 1' INT TERM
@@ -102,6 +104,40 @@ ok "refuses a write that didn't come from the arcade"
 docker logs "$api" 2>&1 | grep -q "Made $adult the arcade's first adult" \
   || fail "the first adult wasn't made when the container started"
 ok "made the first adult on the way up"
+
+# cookie <name>: that cookie's value, from the headers of the last admin call.
+cookie() { sed -n "s/^[Ss]et-[Cc]ookie: $1=\([^;]*\).*/\1/p" "$work/headers" | tail -1; }
+
+curl -s -m 5 -D "$work/headers" -o "$work/login.html" -H 'Host: arcade.test' \
+  "$url/admin/login/"
+grep -q 'name="username"' "$work/login.html" \
+  || fail "the admin page's sign-in form didn't load"
+sheet="$(grep -o '/static/css/arcade-admin[^"]*' "$work/login.html" | head -1)"
+[ -n "$sheet" ] && [ "$(status -H 'Host: arcade.test' "$url$sheet")" = 200 ] \
+  || fail "the admin page's own style sheet wasn't served: '$sheet'"
+ok "serves the admin page's sign-in form and its style sheet, $sheet"
+
+form_cookie="$(cookie csrftoken)"
+form_token="$(sed -n 's/.*name="csrfmiddlewaretoken" value="\([^"]*\)".*/\1/p' \
+  "$work/login.html" | head -1)"
+# sign_in <origin>: the status of posting the sign-in form as if from that address.
+sign_in() {
+  status -X POST -D "$work/headers" -H 'Host: arcade.test' -H "Origin: $1" \
+    -H "Cookie: csrftoken=$form_cookie" \
+    --data-urlencode "csrfmiddlewaretoken=$form_token" \
+    --data-urlencode "username=$adult" --data-urlencode "password=$password" \
+    --data-urlencode "next=/admin/" "$url/admin/login/"
+}
+[ "$(sign_in https://not-the-arcade.example)" = 403 ] \
+  || fail "the admin page took a sign-in sent from another site"
+[ "$(sign_in https://arcade.test)" = 302 ] \
+  || fail "the first adult couldn't sign in to the admin page"
+session="$(cookie sessionid)"
+[ "$(status -H 'Host: arcade.test' -H "Cookie: sessionid=$session" "$url/admin/")" = 200 ] \
+  || fail "the admin page didn't open for the adult who signed in"
+[ "$(status -H 'Host: arcade.test' "$url/admin/")" = 302 ] \
+  || fail "the admin page opened for someone who hasn't signed in"
+ok "lets the first adult sign in, and nobody else"
 
 uv run --no-project python -m play_through "$url" \
   --origin https://arcade.test --host arcade.test \

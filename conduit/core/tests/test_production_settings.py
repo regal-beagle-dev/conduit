@@ -21,6 +21,9 @@ print(settings.SECRET_KEY, settings.DEBUG, ",".join(settings.ALLOWED_HOSTS))
 print(settings.ARCADE_ORIGIN)
 print(database["ENGINE"], database["USER"], database["PASSWORD"], database["HOST"],
       database["PORT"], database["NAME"], database["OPTIONS"]["connect_timeout"])
+print(",".join(settings.CSRF_TRUSTED_ORIGINS), settings.SESSION_COOKIE_SECURE,
+      settings.CSRF_COOKIE_SECURE)
+print(settings.STORAGES["staticfiles"]["BACKEND"])
 print(repr(settings.FIRST_ADULT_USERNAME), repr(settings.FIRST_ADULT_PASSWORD))
 """
 
@@ -45,6 +48,8 @@ print(repr(settings.FIRST_ADULT_USERNAME), repr(settings.FIRST_ADULT_PASSWORD))
             "a-secret-from-the-environment False arcade.regalbeagle.dev,conduit",
             "https://arcade.regalbeagle.dev",
             "django.db.backends.postgresql someone hunter2 db.internal 6543 arcade 3",
+            "https://arcade.regalbeagle.dev True True",
+            "whitenoise.storage.CompressedManifestStaticFilesStorage",
             "'' ''",
         ]
 

@@ -57,6 +57,12 @@ def adult(db: None) -> User:
 
 
 @pytest.fixture
+def signed_in(client: Client, adult: User) -> Client:
+    client.force_login(adult)
+    return client
+
+
+@pytest.fixture
 def lobby() -> Client:
     return Client(headers={"origin": settings.ARCADE_ORIGIN})
 

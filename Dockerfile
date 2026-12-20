@@ -40,8 +40,13 @@ COPY --chmod=755 bin/start bin/start
 COPY config config
 COPY conduit conduit
 
-# Compiled now, because the running container may not be able to write.
+# Compiled and gathered now, because the running container may not be able to write.
 RUN python -m compileall -q config conduit
+
+# collectstatic reads none of these. They are only there so the settings load.
+RUN DJANGO_SECRET_KEY=build DJANGO_ALLOWED_HOSTS=build ARCADE_ORIGIN=https://build \
+    DATABASE_URL=postgres://build:build@build/build \
+    python manage.py collectstatic --noinput
 
 USER 10001:10001
 EXPOSE 8080

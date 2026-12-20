@@ -5,3 +5,6 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .env
+
+# What collectstatic gathers. The image builds its own.
+/staticfiles/
