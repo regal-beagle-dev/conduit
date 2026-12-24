@@ -6,7 +6,7 @@ What it does is written down in the arcade repository, in
 [`docs/api.md`](https://github.com/regal-beagle-dev/arcade/blob/main/docs/api.md). That page
 is the contract: it changes first, and this code follows.
 
-## What works so far
+## What it does
 
 - `GET /healthz` is 200 when the API can reach its database and 503 when it can't.
 - Devices: `PUT /devices/<device>` joins and hands back the cookie, `GET /devices` lists
@@ -51,13 +51,55 @@ uv run pytest
 uv run ruff check && uv run ruff format --check
 ```
 
-`python -m play_through` goes through every call the API has so far, the way one browser on
-the arcade would. Point it at a running API:
+`python -m play_through` plays a made-up game through every call the API has, the way two
+computers at home would. The first adds a player, plays a run and sends its events out of
+order. The second sends a run that was played three days ago, finish first, and the
+script watches the report call it abandoned, then incomplete, then a win.
+
+Everything it sends is kept for good, like anything else the API is sent. Run it against
+a live arcade before real players exist, or not at all. Point it at a running API:
 
 ```sh
 ARCADE_ORIGIN=http://127.0.0.1:8080 uv run python manage.py runserver 8080
 uv run python -m play_through http://127.0.0.1:8080
 ```
+
+## Stand it up at home
+
+This runs the real container on one machine, with a clean database, before anything is
+deployed. Put the machine's own address on the home network in place of `192.168.1.20`.
+
+```sh
+docker compose up -d --wait                                   # Postgres
+docker compose exec postgres createdb -U conduit arcade_home  # a clean database
+docker build -t conduit:dev .
+docker run -d --name conduit-home --network conduit_default -p 8080:8080 \
+  -e DJANGO_SECRET_KEY="$(openssl rand -hex 32)" \
+  -e DATABASE_URL=postgres://conduit:conduit@postgres:5432/arcade_home \
+  -e DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,192.168.1.20 \
+  -e ARCADE_ORIGIN=http://localhost:8080 \
+  -e FIRST_ADMIN_USERNAME=me \
+  -e FIRST_ADMIN_PASSWORD='a long passphrase' \
+  conduit:dev
+docker logs conduit-home   # the migrations, then "Made me the arcade's first admin"
+```
+
+Then try it:
+
+- On that machine, open `http://localhost:8080/admin/` and sign in, and read the API at
+  `http://localhost:8080/api/v1/docs`.
+- From any other device at home, open `http://192.168.1.20:8080/healthz` and
+  `http://192.168.1.20:8080/api/v1/docs`.
+- From any machine with this repository, play the made-up game against it:
+  `uv run python -m play_through http://192.168.1.20:8080 --origin http://localhost:8080`.
+  The players and runs it makes then show on the admin page.
+
+One limit: every cookie is marked Secure, so a browser keeps them only over HTTPS or on
+`localhost`. Signing in to the admin page from another device, and a lobby or a game
+joining from one, need the arcade's real HTTPS address, which the lab's gateway gives.
+
+To stop it, `docker rm -f conduit-home`. Its data stays in the `arcade_home` database
+until `docker compose exec postgres dropdb -U conduit arcade_home`.
 
 ## The admin page
 
@@ -115,7 +157,20 @@ sheets, gathered into the image when it is built.
 its address. If the database takes a query and never answers, `/healthz` waits with it, and
 the probe's own timeout is what counts that as a failure.
 
-A tag such as `v1.0.0` publishes `ghcr.io/regal-beagle-dev/conduit:v1.0.0`.
+## Releasing
+
+A release is a tag on `main` that starts with `v`:
+
+```sh
+git checkout main && git pull
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+The `ci` workflow then runs the tests and the image check again, and publishes
+`ghcr.io/regal-beagle-dev/conduit:v1.0.0` for amd64 and arm64. Nothing is deployed by the
+tag: the `arcade` repository names the tag it wants. After the first release, check on
+GitHub that the `conduit` package is public, or the cluster can't pull it.
 
 ## Going live
 
