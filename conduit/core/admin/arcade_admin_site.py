@@ -13,7 +13,10 @@ class ArcadeAdminSite(AdminSite):
     index_title = "Run the arcade"
     enable_nav_sidebar = False
     SECTIONS = (
-        ("The group", ("players.Player", "devices.Device", "users.User")),
+        (
+            "The group",
+            ("players.Player", "items.Gift", "devices.Device", "users.User"),
+        ),
         ("What was played", ("runs.Run", "saves.Save", "events.SetAsideEvent")),
     )
     EVERYTHING_ELSE = "Everything else"

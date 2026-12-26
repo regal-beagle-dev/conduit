@@ -40,7 +40,7 @@ class TestArcadeAdminSite:
         sections = admin.site.get_app_list(self.asked_by(admin_user))
 
         assert self.names_in(sections) == {
-            "The group": ["Players", "Devices", "Users"],
+            "The group": ["Players", "Gifts", "Devices", "Users"],
             "What was played": ["Runs", "Saves", "Set-aside events"],
         }
 
