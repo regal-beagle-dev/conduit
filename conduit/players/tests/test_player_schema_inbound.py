@@ -35,14 +35,29 @@ class TestPlayerSchemaInbound:
 
         assert PlayerSchemaInbound(nickname=nickname, avatar={}).nickname == nickname
 
-    @pytest.mark.parametrize("avatar", [{"hat": "wizard"}, {"parts": []}])
-    def test_refuses_an_avatar_with_anything_in_it(
-        self, avatar: dict[str, object]
+    def test_takes_an_avatar_of_items_in_their_slots(self) -> None:
+        avatar = {
+            "head": {"item": "head.wizard-hat", "color": "#6a3fa0"},
+            "hand": {"item": "hand.oak-staff"},
+        }
+
+        assert PlayerSchemaInbound(nickname="Comet", avatar=avatar).avatar == avatar
+
+    @pytest.mark.parametrize(
+        ("avatar", "sentence"),
+        [
+            ({"hat": "wizard"}, "avatar.hat needs an item"),
+            ({"head": {"item": "hand.oak-staff"}}, "must start with its slot"),
+            ({"head": {"item": "head.cap", "color": "red"}}, "six hex digits"),
+        ],
+    )
+    def test_refuses_an_avatar_that_isnt_shaped_as_the_contract_says(
+        self, avatar: dict[str, object], sentence: str
     ) -> None:
         with pytest.raises(ValidationError) as refusal:
             PlayerSchemaInbound(nickname="Comet", avatar=avatar)
 
-        assert "avatar must be {}" in str(refusal.value)
+        assert sentence in str(refusal.value)
 
     def test_needs_a_nickname(self) -> None:
         with pytest.raises(ValidationError):

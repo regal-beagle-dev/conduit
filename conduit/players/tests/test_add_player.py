@@ -62,6 +62,20 @@ class TestAddPlayer:
         }
         assert not Player.objects.exists()
 
+    def test_adding_with_an_avatar_dresses_the_player(
+        self, as_device: Callable[[Device], Client], device: Device
+    ) -> None:
+        avatar = {
+            "body": {"item": "body.round", "color": "#c98a5e"},
+            "top": {"item": "top.tee", "color": "#d62828"},
+        }
+
+        response = self.add(as_device(device), {"nickname": "Comet", "avatar": avatar})
+
+        assert response.status_code == 201
+        assert response.json()["avatar"] == avatar
+        assert Player.objects.get().avatar == avatar
+
     def test_adding_without_an_avatar_gives_the_player_an_empty_one(
         self, as_device: Callable[[Device], Client], device: Device
     ) -> None:
@@ -81,7 +95,10 @@ class TestAddPlayer:
                 "nickname must be 1 to 20 characters",
             ),
             ({"nickname": 7, "avatar": {}}, "nickname must be text"),
-            ({"nickname": "Comet", "avatar": {"hat": "wizard"}}, "avatar must be {}"),
+            (
+                {"nickname": "Comet", "avatar": {"hat": "wizard"}},
+                "avatar.hat needs an item",
+            ),
             ({"nickname": "Comet", "avatar": []}, "avatar must be an object"),
             ([], "nickname is missing"),
         ],

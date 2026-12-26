@@ -43,6 +43,35 @@ class TestChangePlayer:
         player.refresh_from_db()
         assert player.nickname == "Nova"
 
+    def test_changing_the_avatar_replaces_all_of_it(
+        self, as_device: Callable[[Device], Client], device: Device, player: Player
+    ) -> None:
+        browser = as_device(device)
+        hat_and_staff = {
+            "head": {"item": "head.wizard-hat", "color": "#6a3fa0"},
+            "hand": {"item": "hand.oak-staff"},
+        }
+        staff_only = {"hand": {"item": "hand.oak-staff"}}
+
+        self.change(browser, player.id, {"avatar": hat_and_staff})
+        response = self.change(browser, player.id, {"avatar": staff_only})
+
+        assert response.status_code == 200
+        assert response.json()["avatar"] == staff_only
+        player.refresh_from_db()
+        assert player.avatar == staff_only
+
+    def test_changing_something_else_leaves_the_avatar_on(
+        self, as_device: Callable[[Device], Client], device: Device, player: Player
+    ) -> None:
+        browser = as_device(device)
+        hat = {"head": {"item": "head.wizard-hat"}}
+
+        self.change(browser, player.id, {"avatar": hat})
+        response = self.change(browser, player.id, {"nickname": "Nova"})
+
+        assert response.json()["avatar"] == hat
+
     @pytest.mark.parametrize("body", [{}, {"avatar": {}}])
     def test_changing_leaves_alone_what_it_isnt_given(
         self,
@@ -66,8 +95,12 @@ class TestChangePlayer:
         [
             ({"nickname": None}, "nickname must be text"),
             ({"nickname": ""}, "nickname must be 1 to 20 characters"),
-            ({"avatar": None}, "avatar must be {}"),
-            ({"avatar": {"hat": "wizard"}}, "avatar must be {}"),
+            ({"avatar": None}, "avatar must be an object"),
+            ({"avatar": {"hat": "wizard"}}, "avatar.hat needs an item"),
+            (
+                {"avatar": {"head": {"item": "hand.oak-staff"}}},
+                "avatar.head.item must start with its slot, as head.<name>",
+            ),
         ],
     )
     def test_a_change_that_doesnt_match_is_422_and_says_why(

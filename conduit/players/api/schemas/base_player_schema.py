@@ -3,6 +3,8 @@ from typing import Any
 from ninja import Schema
 from pydantic import Field
 
+from conduit.players.avatars import AvatarShape
+
 
 class BasePlayerSchema(Schema):
     nickname: str = Field(
@@ -10,6 +12,9 @@ class BasePlayerSchema(Schema):
         examples=["Comet"],
     )
     avatar: dict[str, Any] = Field(
-        description="The avatar's parts. Always {} until the contract decides them",
-        examples=[{}],
+        description=(
+            "What the player wears: an item in a slot, and a color where they "
+            "chose one. {} until they have dressed"
+        ),
+        examples=[AvatarShape.EXAMPLE],
     )

@@ -4,6 +4,7 @@ from pydantic import Field, field_validator
 
 from conduit.core.times import TimeZoneName
 from conduit.players.api.schemas.base_player_schema import BasePlayerSchema
+from conduit.players.avatars import AvatarShape
 from conduit.players.models import Player
 
 
@@ -15,8 +16,12 @@ class PlayerSchemaInbound(BasePlayerSchema):
     )
     avatar: dict[str, Any] = Field(
         default_factory=dict,
-        description="Leave it out, or send {}. Nothing else is accepted yet",
-        examples=[{}],
+        description=(
+            "The whole avatar: every slot the player wears, each with an item "
+            "that starts with the slot's name, and a color if they chose one. "
+            "{} unless it is sent"
+        ),
+        examples=[AvatarShape.EXAMPLE],
     )
     timeZone: str = Field(
         default=TimeZoneName.DEFAULT,
@@ -41,12 +46,8 @@ class PlayerSchemaInbound(BasePlayerSchema):
 
     @field_validator("avatar")
     @classmethod
-    def empty_until_the_contract_decides_its_parts(
-        cls, value: object
-    ) -> dict[str, Any]:
-        if value != {}:
-            raise ValueError("avatar must be {}")
-        return {}
+    def an_item_in_each_slot(cls, value: object) -> dict[str, Any]:
+        return AvatarShape(value).checked()
 
     @field_validator("timeZone")
     @classmethod
