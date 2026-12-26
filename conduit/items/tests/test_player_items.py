@@ -7,7 +7,7 @@ from conduit.core.ids import IdPrefix, PrefixedId
 from conduit.core.models import Session
 from conduit.devices.models import Device
 from conduit.events.models import Event
-from conduit.items.models import Gift
+from conduit.items.models import Gift, Purchase
 from conduit.items.services import HeldItem, PlayerItems
 from conduit.players.models import Player
 from conduit.runs.models import Run
@@ -175,3 +175,25 @@ class TestPlayerItems:
         assert [each.item for each in PlayerItems(session.player).held()] == [
             "tail.fox"
         ]
+
+    def test_a_purchase_gives_the_player_its_item_with_what_it_cost(
+        self, player: Player
+    ) -> None:
+        purchase = Purchase.objects.create(
+            player=player, item="head.wizard-hat", cost=100
+        )
+
+        assert PlayerItems(player).held() == [
+            HeldItem(
+                item="head.wizard-hat", at=purchase.created_at, how="bought", cost=100
+            )
+        ]
+
+    def test_says_whether_a_player_has_one_item_and_how_they_got_it(
+        self, player: Player, admin_user: User
+    ) -> None:
+        self.given(player, admin_user, "hand.balloon", self.HALF_SIX)
+        items = PlayerItems(player)
+
+        assert items.holding("hand.balloon").how == "given"
+        assert items.holding("head.crown") is None
