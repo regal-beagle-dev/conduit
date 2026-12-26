@@ -17,7 +17,10 @@ class ArcadeAdminSite(AdminSite):
             "The group",
             ("players.Player", "items.Gift", "devices.Device", "users.User"),
         ),
-        ("What was played", ("runs.Run", "saves.Save", "events.SetAsideEvent")),
+        (
+            "What was played",
+            ("runs.Run", "saves.Save", "items.Purchase", "events.SetAsideEvent"),
+        ),
     )
     EVERYTHING_ELSE = "Everything else"
     LEFT_OUT = frozenset({"auth.Group"})

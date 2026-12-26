@@ -41,7 +41,7 @@ class TestArcadeAdminSite:
 
         assert self.names_in(sections) == {
             "The group": ["Players", "Gifts", "Devices", "Users"],
-            "What was played": ["Runs", "Saves", "Set-aside events"],
+            "What was played": ["Runs", "Saves", "Purchases", "Set-aside events"],
         }
 
     def test_links_each_page_to_its_list(self, admin_user: User) -> None:
