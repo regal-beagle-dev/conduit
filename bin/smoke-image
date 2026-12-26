@@ -139,6 +139,14 @@ session="$(cookie sessionid)"
   || fail "the admin page opened for someone who hasn't signed in"
 ok "lets the first admin sign in, and nobody else"
 
+# Giving an item: the form, and the script that offers the arcade's items by name.
+curl -sS -H 'Host: arcade.test' -H "Cookie: sessionid=$session" -o "$work/gift.html" \
+  "$url/admin/items/gift/add/"
+script="$(grep -o '/static/js/gift-items[^"]*' "$work/gift.html" | head -1)"
+[ -n "$script" ] && [ "$(status -H 'Host: arcade.test' "$url$script")" = 200 ] \
+  || fail "the page for giving an item didn't load its script: '$script'"
+ok "serves the page for giving an item, and its script, $script"
+
 uv run --no-project python -m play_through "$url" \
   --origin https://arcade.test --host arcade.test \
   || fail "the play-through didn't finish"

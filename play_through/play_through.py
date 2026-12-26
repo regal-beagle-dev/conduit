@@ -13,6 +13,7 @@ class PlayThrough(Story):
     A_DAY_AHEAD = ("Pacific/Kiritimati", timezone(timedelta(hours=14)))
     A_DAY_BEHIND = ("Pacific/Pago_Pago", timezone(timedelta(hours=-11)))
     NOTHING_PLAYED = {"runs": 0, "seconds": 0, "games": [], "skills": []}
+    ITEM_WON = "head.party-hat"
     HOW_THE_GAME_WENT = {
         "runs": 1,
         "won": 1,
@@ -54,6 +55,7 @@ class PlayThrough(Story):
         self.send_the_session()
         self.send_a_run()
         self.send_events_out_of_order()
+        self.find_what_was_won()
         self.save_and_load()
         self.read_the_report()
         self.read_the_leaderboard()
@@ -203,10 +205,11 @@ class PlayThrough(Story):
         answer = self.answer(2, picked="54", ms=4210)
         power_up = self.event(3, "power-up", item="mushroom", worth={"lives": 1})
         passed = self.event(4, "level", level="maze", outcome="passed")
+        award = self.event(5, "award", item=self.ITEM_WON)
         finish = self.event(
-            5, "finish", outcome="won", score=1200, stats={"goblins": 12}
+            6, "finish", outcome="won", score=1200, stats={"goblins": 12}
         )
-        no_id = {"seq": 6, "at": self.now_as_javascript_writes_it(), "type": "level"}
+        no_id = {"seq": 7, "at": self.now_as_javascript_writes_it(), "type": "level"}
         rival = self.answer(2, picked="56", ms=900)
 
         first = self.browser.call("POST", path, {"events": [passed, answer]})
@@ -215,13 +218,13 @@ class PlayThrough(Story):
             first.body == {"accepted": 2, "setAside": []},
             f"two events sent out of order weren't both accepted: {first.body}",
         )
-        rest = [finish, started, power_up, answer, no_id]
+        rest = [finish, started, power_up, award, answer, no_id]
         second = self.browser.call("POST", path, {"events": rest})
         self.expect(second, 200, "sending the rest, with a repeat and a broken one")
         aside = second.body["setAside"]
         self.check(
-            second.body["accepted"] == 4 and len(aside) == 1 and aside[0]["id"] is None,
-            f"the second batch wasn't four accepted and one set aside: {second.body}",
+            second.body["accepted"] == 5 and len(aside) == 1 and aside[0]["id"] is None,
+            f"the second batch wasn't five accepted and one set aside: {second.body}",
         )
         clash = self.browser.call("POST", path, {"events": [rival]})
         self.expect(clash, 200, "sending a second event on a taken seq")
@@ -231,9 +234,24 @@ class PlayThrough(Story):
             f"a second event on seq 2 wasn't set aside: {clash.body}",
         )
         self.done(
-            "sent five events out of order with a type and a skill nobody declared; "
+            "sent six events out of order with a type and a skill nobody declared; "
             f"the broken one was set aside: {aside[0]['reason']}"
         )
+
+    def find_what_was_won(self) -> None:
+        held = self.browser.call("GET", f"/api/v1/players/{self.player['id']}/items")
+        self.expect(held, 200, "listing what the player has")
+        items = held.body["items"]
+        self.check(
+            len(items) == 1
+            and items[0]["item"] == self.ITEM_WON
+            and items[0]["how"] == "won"
+            and items[0]["game"] == self.game
+            and items[0]["note"] is None
+            and self.TIME.fullmatch(items[0]["at"]) is not None,
+            f"the award didn't give the player its item: {held.body}",
+        )
+        self.done(f"won a {self.ITEM_WON} in the run, and it is among what they have")
 
     def save_and_load(self) -> None:
         saves = f"/api/v1/players/{self.player['id']}/games/{self.game}/saves"
