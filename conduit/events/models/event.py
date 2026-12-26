@@ -10,6 +10,7 @@ class Event(TimeStampedModel):
     ANSWER = "answer"
     AWARD = "award"
     FINISH = "finish"
+    POINTS = "points"
 
     id = PrefixedIdField(prefix=IdPrefix.EVENT, primary_key=True)
     run = models.ForeignKey("runs.Run", on_delete=models.PROTECT, related_name="events")
