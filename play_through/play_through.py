@@ -14,6 +14,8 @@ class PlayThrough(Story):
     A_DAY_BEHIND = ("Pacific/Pago_Pago", timezone(timedelta(hours=-11)))
     NOTHING_PLAYED = {"runs": 0, "seconds": 0, "games": [], "skills": []}
     ITEM_WON = "head.party-hat"
+    POINTS_EARNED = 60
+    ITEM_BOUGHT = ("waist.belt", 20)
     HOW_THE_GAME_WENT = {
         "runs": 1,
         "won": 1,
@@ -56,6 +58,7 @@ class PlayThrough(Story):
         self.send_a_run()
         self.send_events_out_of_order()
         self.find_what_was_won()
+        self.spend_points()
         self.save_and_load()
         self.read_the_report()
         self.read_the_leaderboard()
@@ -206,10 +209,11 @@ class PlayThrough(Story):
         power_up = self.event(3, "power-up", item="mushroom", worth={"lives": 1})
         passed = self.event(4, "level", level="maze", outcome="passed")
         award = self.event(5, "award", item=self.ITEM_WON)
+        paid = self.event(6, "points", points=self.POINTS_EARNED, **{"for": "A bonus"})
         finish = self.event(
-            6, "finish", outcome="won", score=1200, stats={"goblins": 12}
+            7, "finish", outcome="won", score=1200, stats={"goblins": 12}
         )
-        no_id = {"seq": 7, "at": self.now_as_javascript_writes_it(), "type": "level"}
+        no_id = {"seq": 8, "at": self.now_as_javascript_writes_it(), "type": "level"}
         rival = self.answer(2, picked="56", ms=900)
 
         first = self.browser.call("POST", path, {"events": [passed, answer]})
@@ -218,13 +222,13 @@ class PlayThrough(Story):
             first.body == {"accepted": 2, "setAside": []},
             f"two events sent out of order weren't both accepted: {first.body}",
         )
-        rest = [finish, started, power_up, award, answer, no_id]
+        rest = [finish, started, power_up, award, paid, answer, no_id]
         second = self.browser.call("POST", path, {"events": rest})
         self.expect(second, 200, "sending the rest, with a repeat and a broken one")
         aside = second.body["setAside"]
         self.check(
-            second.body["accepted"] == 5 and len(aside) == 1 and aside[0]["id"] is None,
-            f"the second batch wasn't five accepted and one set aside: {second.body}",
+            second.body["accepted"] == 6 and len(aside) == 1 and aside[0]["id"] is None,
+            f"the second batch wasn't six accepted and one set aside: {second.body}",
         )
         clash = self.browser.call("POST", path, {"events": [rival]})
         self.expect(clash, 200, "sending a second event on a taken seq")
@@ -234,7 +238,7 @@ class PlayThrough(Story):
             f"a second event on seq 2 wasn't set aside: {clash.body}",
         )
         self.done(
-            "sent six events out of order with a type and a skill nobody declared; "
+            "sent seven events out of order with a type and a skill nobody declared; "
             f"the broken one was set aside: {aside[0]['reason']}"
         )
 
@@ -252,6 +256,38 @@ class PlayThrough(Story):
             f"the award didn't give the player its item: {held.body}",
         )
         self.done(f"won a {self.ITEM_WON} in the run, and it is among what they have")
+
+    def spend_points(self) -> None:
+        player = f"/api/v1/players/{self.player['id']}"
+        item, cost = self.ITEM_BOUGHT
+        too_dear = self.browser.call(
+            "PUT", f"{player}/items/head.crown", {"cost": self.POINTS_EARNED + 1}
+        )
+        self.expect(too_dear, 422, "buying what the player can't afford")
+        bought = self.browser.call("PUT", f"{player}/items/{item}", {"cost": cost})
+        self.expect(bought, 200, "buying an item")
+        again = self.browser.call("PUT", f"{player}/items/{item}", {"cost": cost})
+        self.expect(again, 200, "buying it a second time")
+        self.check(
+            bought.body["how"] == "bought"
+            and bought.body["cost"] == cost
+            and again.body == bought.body,
+            f"the purchase didn't come back as the contract lists it: {bought.body}",
+        )
+        listed = self.browser.call("GET", "/api/v1/players")
+        self.expect(listed, 200, "listing players")
+        mine = [
+            each for each in listed.body["players"] if each["id"] == self.player["id"]
+        ]
+        self.check(
+            len(mine) == 1 and mine[0]["points"] == self.POINTS_EARNED - cost,
+            f"the player doesn't have what was earned less what was spent: {mine}",
+        )
+        self.player = mine[0]
+        self.done(
+            f"earned {self.POINTS_EARNED} points in the run, was refused a crown: "
+            f"{too_dear.body['error']}; then bought a {item} for {cost}, once"
+        )
 
     def save_and_load(self) -> None:
         saves = f"/api/v1/players/{self.player['id']}/games/{self.game}/saves"
