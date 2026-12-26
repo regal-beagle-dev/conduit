@@ -130,7 +130,7 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   - `conduit/users/`: users, who sign in. A user is a plain Django user with a `usr_`
     id, and `User.is_admin` says whether they may use the admin page.
   - `conduit/groups/`: the group, and the rule that there is one.
-  - `conduit/players/`: players, and adding and changing them.
+  - `conduit/players/`: players, adding and changing them, and the shape of an avatar.
   - `conduit/devices/`: devices, the cookie, joining, and working out which device is
     calling.
   - `conduit/runs/`: runs, one game played once within a session, and which runs fall
@@ -251,6 +251,11 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
 - **Style sheets and scripts** are served by WhiteNoise from `/static/`, gathered into
   the image by `collectstatic` when it is built.
 - **A game's name** is checked with `GameSlug.is_valid`, wherever it arrives.
+- **An item** is checked with `ItemSlug.is_valid`, and `ItemSlug.slot_of` says which slot it
+  goes in. Conduit keeps no list of items or slots, as it keeps none of games.
+- **An avatar** arrives through `AvatarShape(sent).checked()`, which checks the shape the
+  contract gives and nothing more. Whether a player has what they wear is the lobby's to
+  check, not conduit's.
 - **Things under a player and a game** are addressed as
   `/players/{player_id}/games/{game}/<things>/{id}`, as saves are. A fixed word such as
   `current` may sit where an id would, and its route has to be imported before the one
@@ -277,8 +282,7 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   `PUT /sessions/<same id>` changes nothing. A session id already used by another player
   or device is refused with 422.
 - A nickname is 1 to 20 characters and unique in its group whatever its case.
-- `POST /players` needs only a nickname. An avatar left out is `{}`, and one that is sent
-  has to be `{}`.
+- `POST /players` needs only a nickname. An avatar left out is `{}`.
 - A device's name is null until it is named, then 1 to 40 characters. Names may repeat.
 - `PUT /devices/<device>` hands the cookie back every time, so any browser at home can
   become any device by naming its id.
