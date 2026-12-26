@@ -14,6 +14,7 @@ class TestIdPrefix:
             "run",
             "evt",
             "sav",
+            "gft",
             "rom",
         }
 
