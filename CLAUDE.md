@@ -138,6 +138,8 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   - `conduit/events/`: what happened during a run, the set-aside pile, whether a run is
     complete, and the readers of what an event carries.
   - `conduit/saves/`: every version of what a game saved for a player.
+  - `conduit/items/`: what a player has. Gifts are stored here. What was won is read out
+    of `award` events when asked.
   - `conduit/reports/`: what a player has done, added up when asked. It stores nothing,
     so it has no models and isn't in `INSTALLED_APPS`.
   - `conduit/leaderboards/`: a game's players in order, worked out when asked. It stores
@@ -145,8 +147,8 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
 - `groups`, `players` and `devices` depend on each other in that order and import only
   core's lower layer. Core's upper layer imports their models. Nothing in core's lower
   layer may import an app, or the imports loop. `runs` sits above all of them,
-  `events` above `runs`, and `saves` beside them. `reports` and `leaderboards` read
-  `runs` and `events`, and nothing imports either. What both need lives below them, in
+  `events` above `runs`, and `saves` beside them. `reports`, `leaderboards` and `items`
+  read `runs` and `events`, and nothing imports any of the three. What both need lives below them, in
   `runs` or `events`.
 - `play_through/` is the script that plays a made-up game through the API over HTTP, on
   two computers. `PlayThrough` is the first, today. `LatePlay` is the second, sending a
@@ -197,9 +199,18 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   reason. Nothing a device sends is ever dropped.
 - **A run's state** comes from `RunStatus(run).state()`, worked out when asked and never
   stored, so a late event changes it.
-- **Reading what an event carries** is a `…Reading` class's job: `AnswerReading` and
-  `FinishReading`, in the events app, take an event's data and give back each value, or
-  none when it is missing or the wrong kind. Nothing else looks inside `Event.data`.
+- **Reading what an event carries** is a `…Reading` class's job: `AnswerReading`,
+  `AwardReading` and `FinishReading`, in the events app, take an event's data and give back
+  each value, or none when it is missing or the wrong kind. Nothing else looks inside
+  `Event.data`.
+- **What a player has is worked out when asked** too. `PlayerItems(player).held()` reads
+  their `award` events and their gifts and gives each item once, as a `HeldItem`, from the
+  first time they got it. Nothing is written when an award arrives, so a late one shows the
+  next time anyone looks. A new way to get an item is another source in `PlayerItems`.
+- **A gift is made on the admin page and nowhere else**, and can't be changed or taken
+  back. `GiftAdmin` sets who gave it. The item box is filled in by
+  `conduit/static/js/gift-items.js`, which reads the lobby's list in the browser, so conduit
+  itself still knows no item by name.
 - **Runs are loaded with their events** by `PlayedRuns(runs).statuses()`, in two queries
   however many there are. Each `RunStatus` it hands back holds its events, so its state
   and its `finish` cost nothing more. The finish is the first one, by seq.
@@ -344,6 +355,9 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
     name, and questions missed equally often by their text.
   - `from` and `to` read any ISO 8601 date and nothing else, and `from` after `to` is a
     422.
+- A player's items come from `award` events and gifts, each listed once from the first
+  time they got it. An award counts whatever becomes of its run, and one with no item, or
+  an item that isn't shaped like one, is kept as an event and gives nothing.
 - A leaderboard's `at` is a time: when the run that set the value finished, and for
   `wins`, when the latest win finished.
 - Players level on the same value are a tie, listed in no promised order.

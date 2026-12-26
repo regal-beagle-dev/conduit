@@ -27,8 +27,12 @@ is the contract: it changes first, and this code follows.
   late change it.
 - Leaderboards: `GET /games/<game>/leaders` lists up to 20 of the group's players, best
   first, by `score`, `wins` or `stats.<name>`, over all time or between two days.
-- The admin page: `/admin/` is where an admin signs in to add and rename players, name
-  devices, and read runs, saves and the set-aside pile. Nothing can be deleted there.
+- Items: `GET /players/<player>/items` lists what a player has won or been given, each
+  once, oldest first. A player gets an item from an `award` event in one of their runs, or
+  from a gift an admin makes on the admin page. Conduit keeps no list of items.
+- The admin page: `/admin/` is where an admin signs in to add and rename players, give a
+  player an item, name devices, and read runs, saves and the set-aside pile. Nothing can
+  be deleted there.
 
 The API describes itself. `/api/v1/openapi.json` is an OpenAPI description generated from
 the running code, open to anything that asks, and `/api/v1/docs` is a page for reading it.
@@ -52,8 +56,8 @@ uv run ruff check && uv run ruff format --check
 ```
 
 `python -m play_through` plays a made-up game through every call the API has, the way two
-computers at home would. The first adds a player, dresses them, plays a run and sends its
-events out of order. The second sends a run that was played three days ago, finish first, and the
+computers at home would. The first adds a player, dresses them, plays a run in which they
+win an item, and sends its events out of order. The second sends a run that was played three days ago, finish first, and the
 script watches the report call it abandoned, then incomplete, then a win.
 
 Everything it sends is kept for good, like anything else the API is sent. Run it against

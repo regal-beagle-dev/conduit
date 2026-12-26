@@ -31,6 +31,7 @@ class TestArcadeApi:
         ): "read_current_save",
         ("get", "/api/v1/players/{player_id}/report"): "read_report",
         ("get", "/api/v1/games/{game}/leaders"): "list_leaders",
+        ("get", "/api/v1/players/{player_id}/items"): "list_items",
     }
     WRITES = ("put", "post", "patch", "delete")
     ERROR_SHAPE = "#/components/schemas/ErrorSchemaOutbound"
