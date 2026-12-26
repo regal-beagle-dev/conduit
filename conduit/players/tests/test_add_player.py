@@ -36,6 +36,7 @@ class TestAddPlayer:
             "nickname": "Comet",
             "avatar": {},
             "timeZone": "UTC",
+            "points": 0,
         }
 
     def test_adding_with_a_time_zone_keeps_it(

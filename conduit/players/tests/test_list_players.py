@@ -31,8 +31,20 @@ class TestListPlayers:
         assert response.status_code == 200
         assert response.json() == {
             "players": [
-                {"id": player.id, "nickname": "Comet", "avatar": {}, "timeZone": "UTC"},
-                {"id": nova.id, "nickname": "Nova", "avatar": {}, "timeZone": "UTC"},
+                {
+                    "id": player.id,
+                    "nickname": "Comet",
+                    "avatar": {},
+                    "timeZone": "UTC",
+                    "points": 0,
+                },
+                {
+                    "id": nova.id,
+                    "nickname": "Nova",
+                    "avatar": {},
+                    "timeZone": "UTC",
+                    "points": 0,
+                },
             ]
         }
 

@@ -39,6 +39,7 @@ class TestChangePlayer:
             "nickname": "Nova",
             "avatar": {},
             "timeZone": "UTC",
+            "points": 0,
         }
         player.refresh_from_db()
         assert player.nickname == "Nova"
@@ -88,6 +89,7 @@ class TestChangePlayer:
             "nickname": "Comet",
             "avatar": {},
             "timeZone": "UTC",
+            "points": 0,
         }
 
     @pytest.mark.parametrize(
@@ -129,6 +131,7 @@ class TestChangePlayer:
             "nickname": "Comet",
             "avatar": {},
             "timeZone": "Europe/London",
+            "points": 0,
         }
 
     def test_changing_to_a_nickname_someone_has_is_422(

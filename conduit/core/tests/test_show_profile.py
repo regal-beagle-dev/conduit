@@ -40,6 +40,7 @@ class TestShowProfile:
             "nickname": "Comet",
             "avatar": {},
             "timeZone": "UTC",
+            "points": 0,
         }
 
     def test_returns_whatever_avatar_is_stored(
@@ -120,7 +121,7 @@ class TestShowProfile:
 
         assert as_device(their_device).get(self.PATH).json() == self.NOBODY_PLAYING
 
-    def test_takes_one_query_to_find_the_device_and_one_to_mark_it_seen(
+    def test_takes_four_queries_the_device_marking_it_seen_and_the_players_points(
         self,
         as_device: Callable[[Device], Client],
         device: Device,
@@ -130,7 +131,8 @@ class TestShowProfile:
         self.start_playing(device, player)
         browser = as_device(device)
 
-        with django_assert_num_queries(2):
+        # Their points take two: what they earned, and what they spent.
+        with django_assert_num_queries(4):
             browser.get(self.PATH)
 
     def test_doesnt_take_a_post(self, lobby: Client) -> None:
