@@ -13,7 +13,7 @@ is the contract: it changes first, and this code follows.
   them, and `PATCH /devices/<device>` names one.
 - Players: `GET /players` lists them, `POST /players` adds one, and
   `PATCH /players/<player>` changes one. A player has a `timeZone`, which says when
-  their day starts.
+  their day starts, and an `avatar`: what they wear, as an item in each slot.
 - Who is playing: `GET /profile` says, `PUT /profile` starts playing as a player, and
   `DELETE /profile` stops.
 - Sessions and runs: `PUT /sessions/<session>` and `PUT /runs/<run>` record what a
@@ -52,8 +52,8 @@ uv run ruff check && uv run ruff format --check
 ```
 
 `python -m play_through` plays a made-up game through every call the API has, the way two
-computers at home would. The first adds a player, plays a run and sends its events out of
-order. The second sends a run that was played three days ago, finish first, and the
+computers at home would. The first adds a player, dresses them, plays a run and sends its
+events out of order. The second sends a run that was played three days ago, finish first, and the
 script watches the report call it abandoned, then incomplete, then a win.
 
 Everything it sends is kept for good, like anything else the API is sent. Run it against

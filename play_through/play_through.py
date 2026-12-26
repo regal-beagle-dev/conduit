@@ -48,6 +48,7 @@ class PlayThrough(Story):
         self.join_the_arcade()
         self.find_nobody_playing_yet()
         self.add_a_player()
+        self.dress_the_player()
         self.name_this_device()
         self.pick_the_player()
         self.send_the_session()
@@ -108,6 +109,34 @@ class PlayThrough(Story):
             f"the new player isn't in the list: {listed.body}",
         )
         self.done(f"added {self.nickname} and found them in the list of players")
+
+    def dress_the_player(self) -> None:
+        player = f"/api/v1/players/{self.player['id']}"
+        hat_and_staff = {
+            "head": {"item": "head.wizard-hat", "color": "#6a3fa0"},
+            "hand": {"item": "hand.oak-staff"},
+        }
+        dressed = self.browser.call("PATCH", player, {"avatar": hat_and_staff})
+        self.expect(dressed, 200, "dressing the player")
+        self.check(
+            dressed.body["avatar"] == hat_and_staff,
+            f"the avatar didn't come back as it was sent: {dressed.body}",
+        )
+        staff_only = {"hand": hat_and_staff["hand"]}
+        hat_off = self.browser.call("PATCH", player, {"avatar": staff_only})
+        self.expect(hat_off, 200, "taking the hat off")
+        self.check(
+            hat_off.body["avatar"] == staff_only,
+            f"a slot left out kept its item: {hat_off.body}",
+        )
+        staff_on_head = {"head": hat_and_staff["hand"]}
+        refused = self.browser.call("PATCH", player, {"avatar": staff_on_head})
+        self.expect(refused, 422, "wearing a staff as a hat")
+        self.player = hat_off.body
+        self.done(
+            f"dressed {self.nickname}, took the hat off, and was refused a "
+            f"staff worn as a hat: {refused.body['error']}"
+        )
 
     def name_this_device(self) -> None:
         named = self.browser.call(
