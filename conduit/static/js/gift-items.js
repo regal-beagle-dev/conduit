@@ -1,9 +1,12 @@
 // Offers the arcade's items by name where a grown-up types the one to give.
 // The lobby keeps the list, at /avatar/items.json, on the same address as this page.
 // Conduit keeps none, so without the list an id can still be typed by hand.
-const field = document.getElementById('id_item');
 
-if (field) {
+// The admin page loads this before the form is on the page, so it waits for the form.
+document.addEventListener('DOMContentLoaded', () => {
+  const field = document.getElementById('id_item');
+  if (!field) return;
+
   fetch('/avatar/items.json')
     .then((response) => response.json())
     .then(({ items }) => {
@@ -20,4 +23,4 @@ if (field) {
       field.after(offered);
     })
     .catch(() => {});
-}
+});
