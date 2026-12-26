@@ -15,6 +15,7 @@ class TestIdPrefix:
             "evt",
             "sav",
             "gft",
+            "pur",
             "rom",
         }
 
