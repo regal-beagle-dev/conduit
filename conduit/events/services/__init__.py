@@ -1,4 +1,5 @@
 from conduit.events.services.answer_reading import AnswerReading
+from conduit.events.services.award_reading import AwardReading
 from conduit.events.services.event_envelope import EventEnvelope
 from conduit.events.services.event_intake import EventIntake
 from conduit.events.services.finish_reading import FinishReading
@@ -9,6 +10,7 @@ from conduit.events.services.run_status import RunStatus
 
 __all__ = [
     "AnswerReading",
+    "AwardReading",
     "EventEnvelope",
     "EventIntake",
     "FinishReading",
