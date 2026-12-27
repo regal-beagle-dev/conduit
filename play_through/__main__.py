@@ -21,6 +21,9 @@ def main() -> int:
     parser.add_argument(
         "--host", help="the host name to ask for, if it isn't the url's"
     )
+    parser.add_argument(
+        "--pin", help="an admin's PIN, to change a made-up game's settings with"
+    )
     arguments = parser.parse_args()
     address = urlsplit(arguments.url)
     browser = ArcadeBrowser(
@@ -28,7 +31,7 @@ def main() -> int:
         origin=arguments.origin or f"{address.scheme}://{address.netloc}",
         host=arguments.host or address.netloc,
     )
-    played = PlayThrough(browser)
+    played = PlayThrough(browser, arguments.pin)
     try:
         played.run()
         LatePlay(browser.another(), played).run()

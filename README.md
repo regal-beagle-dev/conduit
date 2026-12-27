@@ -35,9 +35,16 @@ is the contract: it changes first, and this code follows.
   less what they have spent. `PUT /players/<player>/items/<item>` with a `cost` buys an
   item, once. Conduit doesn't know what an item costs: it takes the cost it is sent and
   checks the player has that many points.
+- Settings: `GET /settings` lists the arcade's own settings that an admin has changed,
+  such as what playing pays and what an item costs, and `GET /games/<game>/settings` lists
+  one game's. `PATCH` on either changes some of them, with an admin's PIN. Conduit keeps
+  only what was changed, and no list of what a setting means.
+- PINs: `POST /pin` says whose PIN it is. An admin sets theirs on the admin page. Five
+  wrong PINs within ten minutes lock every PIN, with a 429, until the oldest is ten
+  minutes old.
 - The admin page: `/admin/` is where an admin signs in to add and rename players, give a
-  player an item, name devices, and read runs, saves, purchases and the set-aside pile.
-  Nothing can be deleted there.
+  player an item, name devices, set a PIN, and read runs, saves, purchases, changed
+  settings and the set-aside pile. Nothing can be deleted there.
 
 The API describes itself. `/api/v1/openapi.json` is an OpenAPI description generated from
 the running code, open to anything that asks, and `/api/v1/docs` is a page for reading it.
@@ -62,8 +69,11 @@ uv run ruff check && uv run ruff format --check
 
 `python -m play_through` plays a made-up game through every call the API has, the way two
 computers at home would. The first adds a player, dresses them, plays a run in which they
-win an item and earn points, sends its events out of order, and buys a belt. The second sends a run that was played three days ago, finish first, and the
-script watches the report call it abandoned, then incomplete, then a win.
+win an item and earn points, sends its events out of order, and buys a belt. It reads the
+settings and is refused a change with a made-up PIN. Given an admin's own with `--pin`, it
+also changes two of the made-up game's settings and puts one back. The second sends a run
+that was played three days ago, finish first, and the script watches the report call it
+abandoned, then incomplete, then a win.
 
 Everything it sends is kept for good, like anything else the API is sent. Run it against
 a live arcade before real players exist, or not at all. Point it at a running API:
@@ -119,6 +129,10 @@ be deleted. Every time is shown in UTC.
 
 Whoever signs in is a user, and being an admin is a box on that user. Only an admin
 can sign in to the admin page, and an admin can do everything on it.
+
+An admin's PIN is set on their user's page: 4 to 8 digits, different from everyone
+else's, and never shown again. It opens the settings for grown-ups inside the arcade and
+nothing else. "Changed settings" lists every change made there, with who made it.
 
 The first admin is made when the container starts, if `FIRST_ADMIN_USERNAME` and
 `FIRST_ADMIN_PASSWORD` are set and no user is an admin yet. A password Django would

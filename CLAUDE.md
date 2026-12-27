@@ -128,7 +128,8 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   one is who is playing: the `Session` model, the `Profile` service, and the profile routes in `api/`.
 - Every other concept has its own app, so each can grow on its own:
   - `conduit/users/`: users, who sign in. A user is a plain Django user with a `usr_`
-    id, and `User.is_admin` says whether they may use the admin page.
+    id, and `User.is_admin` says whether they may use the admin page. An admin's PIN,
+    the call that checks one, and the wrong ones that lock them all are here too.
   - `conduit/groups/`: the group, and the rule that there is one.
   - `conduit/players/`: players, adding and changing them, and the shape of an avatar.
   - `conduit/devices/`: devices, the cookie, joining, and working out which device is
@@ -140,6 +141,9 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   - `conduit/saves/`: every version of what a game saved for a player.
   - `conduit/items/`: what a player has, and their points. Gifts and purchases are stored
     here. What was won, and what was earned, are read out of events when asked.
+  - `conduit/adjustments/`: the settings an admin has changed, for the arcade and for
+    each game. Every change is a `Setting` row. It isn't called `settings`, which is
+    Django's word.
   - `conduit/reports/`: what a player has done, added up when asked. It stores nothing,
     so it has no models and isn't in `INSTALLED_APPS`.
   - `conduit/leaderboards/`: a game's players in order, worked out when asked. It stores
@@ -149,7 +153,7 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   layer may import an app, or the imports loop. `runs` sits above all of them,
   `events` above `runs`, and `saves` beside them. `reports`, `leaderboards` and `items`
   read `runs` and `events`, and nothing imports any of the three. What both need lives below them, in
-  `runs` or `events`.
+  `runs` or `events`. `adjustments` reads `users`, for the PIN, and nothing imports it.
 - `play_through/` is the script that plays a made-up game through the API over HTTP, on
   two computers. `PlayThrough` is the first, today. `LatePlay` is the second, sending a
   run from three days ago with its events out of order. `Story` holds what both use. It
@@ -217,6 +221,22 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   purchases can't spend the same points. It gives back what they already have, at no cost,
   if they have the item however they got it. Conduit never checks a cost against anything
   but the player's points: the lobby says what things cost.
+- **A PIN is kept like a password**, hashed, in `User.pin_hash`. `UserPin(user)` sets
+  one and says whether one matches, and `PinShape` says what one looks like. The users
+  page sets it through `UserAdminForm`, which refuses one someone else has.
+- **Whose PIN it is** comes from `PinHolders().holder_of(pin)`: the admin, a 403 that
+  notes the wrong guess, or a 429 from `PinLock` once there are five within ten minutes.
+  Every route that takes a PIN goes through it, so they all share one lock. A guess made
+  while locked isn't noted, or the lock would never open.
+- **An error that says how long to wait** is `ApiError(429, sentence, retry_after=seconds)`,
+  which leaves with a `Retry-After` header.
+- **Settings are taken as they come**, like events and avatars. `SettingsShape` checks
+  the keys and values the contract gives and nothing more, and conduit keeps no list of
+  what a setting means.
+- **What is in force is worked out when asked.** `GroupSettings(group_id, game)` reads the
+  latest `Setting` for each key and leaves out one that was put back. A change adds rows
+  and never edits one, and a change to what is already in force adds nothing. `game` is
+  blank for the arcade's own.
 - **A gift is made on the admin page and nowhere else**, and can't be changed or taken
   back. `GiftAdmin` sets who gave it. The item box is filled in by
   `conduit/static/js/gift-items.js`, which reads the lobby's list in the browser, so conduit
@@ -371,6 +391,15 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
 - A player's items come from `award` events, gifts and purchases, each listed once from
   the first time they got it. An award counts whatever becomes of its run, and one with no item, or
   an item that isn't shaped like one, is kept as an event and gives nothing.
+- Settings are at `GET` and `PATCH /settings` for the arcade's own and
+  `/games/<game>/settings` for a game's. Reading needs no PIN. A key is lowercase letters
+  and digits in parts joined by dots or hyphens, up to 60 characters. A value is a whole
+  number from -1000000 to 1000000 or text of 1 to 40 characters, and null puts one back.
+  More than 100 in one call is a 413.
+- A PIN is 4 to 8 digits, one admin's, and no two users have the same. Only an admin who
+  is switched on has one that works. A PIN shaped wrong is a 422 and isn't a wrong guess.
+  One that is nobody's is a 403. Five of those within ten minutes lock every PIN with a
+  429 until the oldest is ten minutes old, counted across every device.
 - A leaderboard's `at` is a time: when the run that set the value finished, and for
   `wins`, when the latest win finished.
 - Players level on the same value are a tie, listed in no promised order.
