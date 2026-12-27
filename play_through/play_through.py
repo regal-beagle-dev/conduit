@@ -16,6 +16,8 @@ class PlayThrough(Story):
     ITEM_WON = "head.party-hat"
     POINTS_EARNED = 60
     ITEM_BOUGHT = ("waist.belt", 20)
+    NOBODYS_PINS = ("0000", "0001")
+    ADJUSTED = {"speed.divide": "fast", "questions": 12}
     HOW_THE_GAME_WENT = {
         "runs": 1,
         "won": 1,
@@ -34,8 +36,9 @@ class PlayThrough(Story):
         "missed": [{"question": "7 × 8", "times": 1, "mostPicked": "54"}],
     }
 
-    def __init__(self, browser: ArcadeBrowser) -> None:
+    def __init__(self, browser: ArcadeBrowser, pin: str | None = None) -> None:
         self.browser = browser
+        self.pin = pin
         self.device_id = DeviceMadeId.new("dev")
         self.session_id = DeviceMadeId.new("ses")
         self.run_id = DeviceMadeId.new("run")
@@ -59,6 +62,7 @@ class PlayThrough(Story):
         self.send_events_out_of_order()
         self.find_what_was_won()
         self.spend_points()
+        self.adjust_the_game()
         self.save_and_load()
         self.read_the_report()
         self.read_the_leaderboard()
@@ -287,6 +291,51 @@ class PlayThrough(Story):
         self.done(
             f"earned {self.POINTS_EARNED} points in the run, was refused a crown: "
             f"{too_dear.body['error']}; then bought a {item} for {cost}, once"
+        )
+
+    def adjust_the_game(self) -> None:
+        settings = f"/api/v1/games/{self.game}/settings"
+        untouched = self.browser.call("GET", settings)
+        self.expect(untouched, 200, "a game's settings before anyone changed one")
+        arcade = self.browser.call("GET", "/api/v1/settings")
+        self.expect(arcade, 200, "the arcade's own settings")
+        self.check(
+            untouched.body == {"settings": {}}
+            and isinstance(arcade.body.get("settings"), dict),
+            f"settings aren't an object by key: {untouched.body} {arcade.body}",
+        )
+        nobodys = next(pin for pin in self.NOBODYS_PINS if pin != self.pin)
+        guessed = self.browser.call(
+            "PATCH", settings, {"pin": nobodys, "settings": self.ADJUSTED}
+        )
+        self.expect(guessed, 403, "changing a setting with a PIN that is nobody's")
+        if self.pin is None:
+            self.done(
+                "read the settings, and was refused a change with a made-up PIN: "
+                f"{guessed.body['error']}. No PIN was given, so nothing was changed"
+            )
+            return
+        whose = self.browser.call("POST", "/api/v1/pin", {"pin": self.pin})
+        self.expect(whose, 200, "asking whose PIN this is")
+        changed = self.browser.call(
+            "PATCH", settings, {"pin": self.pin, "settings": self.ADJUSTED}
+        )
+        self.expect(changed, 200, "changing two of the game's settings")
+        read_back = self.browser.call("GET", settings)
+        self.expect(read_back, 200, "reading them back")
+        put_back = self.browser.call(
+            "PATCH", settings, {"pin": self.pin, "settings": {"questions": None}}
+        )
+        self.expect(put_back, 200, "putting one back")
+        self.check(
+            changed.body == {"settings": self.ADJUSTED}
+            and read_back.body == changed.body
+            and put_back.body == {"settings": {"speed.divide": "fast"}},
+            f"the settings didn't change and go back: {changed.body} {put_back.body}",
+        )
+        self.done(
+            f"was refused a change with a made-up PIN, then as {whose.body['name']} "
+            "changed two of the game's settings and put one back"
         )
 
     def save_and_load(self) -> None:

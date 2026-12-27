@@ -33,6 +33,11 @@ class TestArcadeApi:
         ("get", "/api/v1/games/{game}/leaders"): "list_leaders",
         ("get", "/api/v1/players/{player_id}/items"): "list_items",
         ("put", "/api/v1/players/{player_id}/items/{item}"): "buy_item",
+        ("post", "/api/v1/pin"): "check_pin",
+        ("get", "/api/v1/settings"): "read_settings",
+        ("patch", "/api/v1/settings"): "change_settings",
+        ("get", "/api/v1/games/{game}/settings"): "read_game_settings",
+        ("patch", "/api/v1/games/{game}/settings"): "change_game_settings",
     }
     WRITES = ("put", "post", "patch", "delete")
     ERROR_SHAPE = "#/components/schemas/ErrorSchemaOutbound"

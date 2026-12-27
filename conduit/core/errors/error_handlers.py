@@ -23,7 +23,10 @@ class ErrorHandlers:
 
     @staticmethod
     def api_error(request: HttpRequest, error: ApiError) -> ErrorResponse:
-        return ErrorResponse(error.status, error.message)
+        response = ErrorResponse(error.status, error.message)
+        if error.retry_after is not None:
+            response["Retry-After"] = str(error.retry_after)
+        return response
 
     @classmethod
     def ninja_error(cls, request: HttpRequest, error: HttpError) -> ErrorResponse:

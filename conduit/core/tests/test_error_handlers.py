@@ -46,6 +46,16 @@ class TestErrorHandlers:
             "error": ErrorResponse.default_message(404)
         }
 
+    def test_an_api_error_can_say_how_many_seconds_to_wait(
+        self, api: NinjaAPI, request_: HttpRequest
+    ) -> None:
+        locked = api.on_exception(request_, ApiError(429, retry_after=90))
+        open_ = api.on_exception(request_, ApiError(404))
+
+        assert locked.status_code == 429
+        assert locked["Retry-After"] == "90"
+        assert "Retry-After" not in open_
+
     def test_a_request_that_doesnt_match_says_what_is_wrong(
         self, api: NinjaAPI, request_: HttpRequest
     ) -> None:

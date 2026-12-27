@@ -7,6 +7,7 @@ port="${SMOKE_PORT:-18080}"
 name="conduit-smoke-$$"
 admin="first-admin"
 password="a-long-made-up-phrase-$$"
+pin="4071"
 work="$(mktemp -d)"
 api="$name-api"
 db="$name-db"
@@ -147,8 +148,18 @@ script="$(grep -o '/static/js/gift-items[^"]*' "$work/gift.html" | head -1)"
   || fail "the page for giving an item didn't load its script: '$script'"
 ok "serves the page for giving an item, and its script, $script"
 
+# A PIN is set on the admin page. Here it is set the way that page sets it.
+docker exec "$api" python manage.py shell -c "
+from conduit.users.models import User
+from conduit.users.services import UserPin
+admin = User.objects.get(username='$admin')
+UserPin(admin).set('$pin')
+admin.save()
+" >/dev/null || fail "the first admin couldn't be given a PIN"
+ok "gave the first admin a PIN"
+
 uv run --no-project python -m play_through "$url" \
-  --origin https://arcade.test --host arcade.test \
+  --origin https://arcade.test --host arcade.test --pin "$pin" \
   || fail "the play-through didn't finish"
 
 docker stop "$db" >/dev/null
