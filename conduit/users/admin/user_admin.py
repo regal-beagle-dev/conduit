@@ -6,7 +6,9 @@ from django.forms import ModelForm
 from django.http import HttpRequest
 
 from conduit.core.admin import KeptForeverAdmin
+from conduit.users.forms import UserAdminForm
 from conduit.users.models import User
+from conduit.users.services import UserPin
 
 
 @admin.register(User)
@@ -17,7 +19,8 @@ class UserAdmin(KeptForeverAdmin, DjangoUserAdmin):
         ADMIN_BOX: "An admin can sign in to this page and do everything on it."
     }
 
-    list_display = ("username", "is_an_admin", "is_active", "last_login")
+    form = UserAdminForm
+    list_display = ("username", "is_an_admin", "has_a_pin", "is_active", "last_login")
     list_filter = ()
     search_fields = ("username",)
     ordering = ("username",)
@@ -25,6 +28,7 @@ class UserAdmin(KeptForeverAdmin, DjangoUserAdmin):
     fieldsets = (
         (None, {"fields": ("username", "password")}),
         ("Access", {"fields": (ADMIN_BOX, "is_active")}),
+        ("PIN", {"fields": ("has_a_pin", "new_pin")}),
         ("Seen", {"fields": ("last_login", "date_joined")}),
     )
     add_fieldsets = (
@@ -42,7 +46,7 @@ class UserAdmin(KeptForeverAdmin, DjangoUserAdmin):
             },
         ),
     )
-    readonly_fields = ("last_login", "date_joined")
+    readonly_fields = ("last_login", "date_joined", "has_a_pin")
 
     def get_form(
         self, request: HttpRequest, obj: User | None = None, **kwargs: Any
@@ -63,3 +67,7 @@ class UserAdmin(KeptForeverAdmin, DjangoUserAdmin):
     @admin.display(description="Admin", boolean=True, ordering=ADMIN_BOX)
     def is_an_admin(self, user: User) -> bool:
         return user.is_admin
+
+    @admin.display(description="Has a PIN", boolean=True)
+    def has_a_pin(self, user: User) -> bool:
+        return UserPin(user).is_set()

@@ -4,7 +4,9 @@ from django.contrib.auth import authenticate
 from django.test import Client
 
 from conduit.users.admin import UserAdmin
+from conduit.users.forms import UserAdminForm
 from conduit.users.models import User
+from conduit.users.services import UserPin
 
 
 class TestUserAdmin:
@@ -15,6 +17,18 @@ class TestUserAdmin:
     @staticmethod
     def change(user: User) -> str:
         return f"/admin/users/user/{quote(user.id)}/change/"
+
+    @staticmethod
+    def as_they_are(user: User, **more: str) -> dict[str, str]:
+        ticked = {
+            box: "on"
+            for box, is_ticked in (
+                ("is_superuser", user.is_admin),
+                ("is_active", user.is_active),
+            )
+            if is_ticked
+        }
+        return {"username": user.username, **ticked, **more}
 
     @classmethod
     def new_user(cls, **more: str) -> dict[str, str]:
@@ -154,3 +168,83 @@ class TestUserAdmin:
         page = signed_in.get(self.change(admin_user)).content.decode()
 
         assert admin_user.password not in page
+
+    def test_an_admin_sets_a_pin_on_a_users_page(
+        self, signed_in: Client, admin_user: User
+    ) -> None:
+        response = signed_in.post(
+            self.change(admin_user), self.as_they_are(admin_user, new_pin="4071")
+        )
+
+        assert response.status_code == 302
+        admin_user.refresh_from_db()
+        assert UserPin(admin_user).matches("4071")
+
+    def test_leaving_the_pin_empty_keeps_the_one_they_have(
+        self, signed_in: Client, admin_user: User
+    ) -> None:
+        signed_in.post(
+            self.change(admin_user), self.as_they_are(admin_user, new_pin="4071")
+        )
+
+        response = signed_in.post(
+            self.change(admin_user), self.as_they_are(admin_user, new_pin="")
+        )
+
+        assert response.status_code == 302
+        admin_user.refresh_from_db()
+        assert UserPin(admin_user).matches("4071")
+
+    def test_a_pin_that_isnt_4_to_8_digits_is_refused(
+        self, signed_in: Client, admin_user: User
+    ) -> None:
+        response = signed_in.post(
+            self.change(admin_user), self.as_they_are(admin_user, new_pin="four")
+        )
+
+        assert response.status_code == 200
+        assert UserAdminForm.NOT_A_PIN in response.content.decode()
+        admin_user.refresh_from_db()
+        assert not UserPin(admin_user).is_set()
+
+    def test_a_pin_someone_else_has_is_refused(
+        self, signed_in: Client, admin_user: User
+    ) -> None:
+        other = User.objects.create_superuser("second-user", password=self.PASSWORD)
+        signed_in.post(self.change(other), self.as_they_are(other, new_pin="4071"))
+
+        response = signed_in.post(
+            self.change(admin_user), self.as_they_are(admin_user, new_pin="4071")
+        )
+
+        assert response.status_code == 200
+        assert UserAdminForm.TAKEN in response.content.decode()
+        admin_user.refresh_from_db()
+        assert not UserPin(admin_user).is_set()
+
+    def test_a_users_page_says_whether_they_have_a_pin_and_never_shows_it(
+        self, signed_in: Client, admin_user: User
+    ) -> None:
+        before = signed_in.get(self.change(admin_user)).content.decode()
+        signed_in.post(
+            self.change(admin_user), self.as_they_are(admin_user, new_pin="4071")
+        )
+        admin_user.refresh_from_db()
+
+        after = signed_in.get(self.change(admin_user)).content.decode()
+
+        assert "Has a PIN" in before
+        assert 'name="new_pin"' in after
+        assert "4071" not in after
+        assert admin_user.pin_hash not in after
+
+    def test_the_list_says_who_has_a_pin(
+        self, signed_in: Client, admin_user: User
+    ) -> None:
+        page = UserAdmin(User, admin.site)
+        without = User(username="one")
+        with_one = User(username="two")
+        UserPin(with_one).set("4071")
+
+        assert not page.has_a_pin(without)
+        assert page.has_a_pin(with_one)
