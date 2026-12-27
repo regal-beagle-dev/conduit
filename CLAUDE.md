@@ -138,8 +138,8 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   - `conduit/events/`: what happened during a run, the set-aside pile, whether a run is
     complete, and the readers of what an event carries.
   - `conduit/saves/`: every version of what a game saved for a player.
-  - `conduit/items/`: what a player has. Gifts are stored here. What was won is read out
-    of `award` events when asked.
+  - `conduit/items/`: what a player has, and their points. Gifts and purchases are stored
+    here. What was won, and what was earned, are read out of events when asked.
   - `conduit/reports/`: what a player has done, added up when asked. It stores nothing,
     so it has no models and isn't in `INSTALLED_APPS`.
   - `conduit/leaderboards/`: a game's players in order, worked out when asked. It stores
@@ -207,6 +207,16 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   their `award` events and their gifts and gives each item once, as a `HeldItem`, from the
   first time they got it. Nothing is written when an award arrives, so a late one shows the
   next time anyone looks. A new way to get an item is another source in `PlayerItems`.
+- **Points are worked out when asked** as well. `PlayerPoints(player)` adds up their
+  `points` events, through `PointsReading`, and takes off what their purchases cost.
+  Nothing is written when points arrive.
+- **A player's schema asks `PlayerPointsSource` for their points.** Players sits below the
+  apps that know about events and purchases, so `ItemsConfig.ready` hands the answer down
+  to core. Never import `items` from `players` to get them.
+- **Buying is `PlayerShop(player).buy(item, cost)`**, which locks the player's row, so two
+  purchases can't spend the same points. It gives back what they already have, at no cost,
+  if they have the item however they got it. Conduit never checks a cost against anything
+  but the player's points: the lobby says what things cost.
 - **A gift is made on the admin page and nowhere else**, and can't be changed or taken
   back. `GiftAdmin` sets who gave it. The item box is filled in by
   `conduit/static/js/gift-items.js`, which reads the lobby's list in the browser, so conduit
@@ -355,8 +365,11 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
     name, and questions missed equally often by their text.
   - `from` and `to` read any ISO 8601 date and nothing else, and `from` after `to` is a
     422.
-- A player's items come from `award` events and gifts, each listed once from the first
-  time they got it. An award counts whatever becomes of its run, and one with no item, or
+- A player's `points` are their `points` events added up, less what they spent. A
+  `points` event that isn't a whole number from 1 to 100 is kept and counts for nothing.
+  A purchase's `cost` is a whole number from 1 to 10000.
+- A player's items come from `award` events, gifts and purchases, each listed once from
+  the first time they got it. An award counts whatever becomes of its run, and one with no item, or
   an item that isn't shaped like one, is kept as an event and gives nothing.
 - A leaderboard's `at` is a time: when the run that set the value finished, and for
   `wins`, when the latest win finished.

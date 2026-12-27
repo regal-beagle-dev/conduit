@@ -21,7 +21,7 @@ class HeldItemSchemaOutbound(Schema):
         )
     )
     how: str = Field(
-        description="How they got it: won in a game, or given by a grown-up",
+        description="How they got it: won in a game, given by a grown-up, or bought",
         examples=["won"],
     )
     game: str | None = Field(

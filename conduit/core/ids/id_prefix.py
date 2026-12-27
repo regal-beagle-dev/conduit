@@ -11,4 +11,5 @@ class IdPrefix(StrEnum):
     EVENT = "evt"
     SAVE = "sav"
     GIFT = "gft"
+    PURCHASE = "pur"
     ROOM = "rom"

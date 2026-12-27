@@ -6,6 +6,7 @@ from datetime import datetime
 class HeldItem:
     WON = "won"
     GIVEN = "given"
+    BOUGHT = "bought"
 
     item: str
     at: datetime

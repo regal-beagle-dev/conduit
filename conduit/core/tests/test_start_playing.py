@@ -43,6 +43,7 @@ class TestStartPlaying:
             "nickname": "Comet",
             "avatar": {},
             "timeZone": "UTC",
+            "points": 0,
         }
 
     def test_picking_a_player_is_who_the_profile_then_returns(

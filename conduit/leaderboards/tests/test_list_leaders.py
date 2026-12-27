@@ -89,6 +89,7 @@ class TestListLeaders:
                         "nickname": "Comet",
                         "avatar": {},
                         "timeZone": "UTC",
+                        "points": 0,
                     },
                     "value": 1200,
                     "at": "2026-12-17T18:44:00Z",
