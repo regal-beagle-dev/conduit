@@ -15,7 +15,13 @@ class ArcadeAdminSite(AdminSite):
     SECTIONS = (
         (
             "The group",
-            ("players.Player", "items.Gift", "devices.Device", "users.User"),
+            (
+                "players.Player",
+                "items.Gift",
+                "devices.Device",
+                "users.User",
+                "adjustments.Setting",
+            ),
         ),
         (
             "What was played",

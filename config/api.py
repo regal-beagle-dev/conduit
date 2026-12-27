@@ -1,3 +1,4 @@
+from conduit.adjustments.api import routes as adjustments
 from conduit.core.api import ArcadeApi
 from conduit.core.api import routes as profile
 from conduit.devices.api import routes as devices
@@ -22,3 +23,4 @@ api.add_router("", reports.router)
 api.add_router("", leaderboards.router)
 api.add_router("", items.router)
 api.add_router("", users.router)
+api.add_router("", adjustments.router)
