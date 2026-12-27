@@ -16,6 +16,7 @@ class TestIdPrefix:
             "sav",
             "gft",
             "pur",
+            "wpn",
             "rom",
         }
 

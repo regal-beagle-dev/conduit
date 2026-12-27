@@ -12,4 +12,5 @@ class IdPrefix(StrEnum):
     SAVE = "sav"
     GIFT = "gft"
     PURCHASE = "pur"
+    WRONG_PIN = "wpn"
     ROOM = "rom"
