@@ -16,6 +16,14 @@ class Setting(TimeStampedModel):
         "groups.Group", on_delete=models.PROTECT, related_name="settings"
     )
     game = models.CharField(max_length=GameSlug.MAX_LENGTH, blank=True)
+    # Null is a setting for everyone. One with a player is for that player alone.
+    player = models.ForeignKey(
+        "players.Player",
+        on_delete=models.PROTECT,
+        related_name="settings",
+        null=True,
+        blank=True,
+    )
     key = models.CharField(max_length=SettingKey.MAX_LENGTH)
     # Null is a setting put back to whatever the lobby or the game shipped with.
     value = models.JSONField(null=True)

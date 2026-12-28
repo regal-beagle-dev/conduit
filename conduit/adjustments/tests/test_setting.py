@@ -5,6 +5,7 @@ from django.db.models import ProtectedError
 from conduit.adjustments.models import Setting
 from conduit.core.ids import IdPrefix, PrefixedId
 from conduit.groups.models import Group
+from conduit.players.models import Player
 from conduit.users.models import User
 
 
@@ -22,6 +23,23 @@ class TestSetting:
 
         assert PrefixedId.is_valid(setting.id, IdPrefix.SETTING)
         assert setting.game == Setting.THE_ARCADES_OWN
+
+    def test_is_for_everyone_unless_a_player_is_named(
+        self, group: Group, player: Player, admin_user: User
+    ) -> None:
+        everyones = self.changed(group, admin_user)
+        theirs = self.changed(group, admin_user, player=player)
+
+        assert everyones.player is None
+        assert theirs.player == player
+
+    def test_the_player_it_is_for_cant_be_deleted_from_under_it(
+        self, group: Group, player: Player, admin_user: User
+    ) -> None:
+        self.changed(group, admin_user, player=player)
+
+        with pytest.raises(ProtectedError):
+            player.delete()
 
     def test_is_called_a_changed_setting(self) -> None:
         assert Setting._meta.verbose_name_plural == "changed settings"

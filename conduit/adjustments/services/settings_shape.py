@@ -4,7 +4,7 @@ from conduit.core.slugs import SettingKey
 class SettingsShape:
     LEAST = -1_000_000
     MOST = 1_000_000
-    TEXT_MAX_LENGTH = 40
+    TEXT_MAX_LENGTH = 200
     EXAMPLE = {"points.win": 10, "cost.head.wizard-hat": 80, "points.later-try": None}
     NOT_AN_OBJECT = "settings must be an object"
     NOT_A_KEY = (
