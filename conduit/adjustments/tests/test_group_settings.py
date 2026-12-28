@@ -5,6 +5,7 @@ from conduit.adjustments.services import GroupSettings
 from conduit.core.errors import ApiError
 from conduit.core.slugs import GameSlug
 from conduit.groups.models import Group
+from conduit.players.models import Player
 from conduit.users.models import User
 
 
@@ -91,6 +92,52 @@ class TestGroupSettings:
         assert arcade.in_force() == {"speed": "slow"}
         assert catch.in_force() == {"speed": "fast"}
         assert keepy.in_force() == {}
+
+    def test_a_players_settings_are_kept_apart_from_everyones(
+        self, group: Group, player: Player, admin_user: User
+    ) -> None:
+        everyone = GroupSettings(group.id)
+        theirs = GroupSettings(group.id, player=player)
+
+        everyone.change({"math.add.up-to": "20", "points.win": 5}, by=admin_user)
+        theirs.change({"math.add.up-to": "100"}, by=admin_user)
+
+        assert everyone.in_force() == {"math.add.up-to": "20", "points.win": 5}
+        assert theirs.in_force() == {"math.add.up-to": "100"}
+
+    def test_each_player_has_their_own(
+        self, group: Group, player: Player, admin_user: User
+    ) -> None:
+        sibling = Player.objects.create(group=group, nickname="Vega")
+
+        GroupSettings(group.id, player=player).change({"speed": "fast"}, by=admin_user)
+
+        assert GroupSettings(group.id, player=sibling).in_force() == {}
+
+    def test_a_players_settings_for_a_game_are_that_games_and_theirs(
+        self, group: Group, player: Player, admin_user: User
+    ) -> None:
+        in_game = GroupSettings(group.id, "catch-the-answer", player)
+
+        in_game.change({"speed.divide": "fast"}, by=admin_user)
+
+        assert in_game.in_force() == {"speed.divide": "fast"}
+        assert GroupSettings(group.id, "catch-the-answer").in_force() == {}
+        assert GroupSettings(group.id, player=player).in_force() == {}
+        kept = Setting.objects.get()
+        assert (kept.game, kept.player) == ("catch-the-answer", player)
+
+    def test_putting_a_players_setting_back_leaves_everyones_alone(
+        self, group: Group, player: Player, admin_user: User
+    ) -> None:
+        GroupSettings(group.id).change({"speed": "slow"}, by=admin_user)
+        theirs = GroupSettings(group.id, player=player)
+        theirs.change({"speed": "fast"}, by=admin_user)
+
+        answer = theirs.change({"speed": None}, by=admin_user)
+
+        assert answer == {}
+        assert GroupSettings(group.id).in_force() == {"speed": "slow"}
 
     def test_another_groups_settings_are_never_read(
         self, group: Group, admin_user: User

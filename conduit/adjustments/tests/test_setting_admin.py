@@ -5,6 +5,7 @@ from conduit.adjustments.admin import SettingAdmin
 from conduit.adjustments.models import Setting
 from conduit.adjustments.services import GroupSettings
 from conduit.groups.models import Group
+from conduit.players.models import Player
 from conduit.users.models import User
 
 
@@ -36,6 +37,22 @@ class TestSettingAdmin:
             SettingAdmin.PUT_BACK,
         ):
             assert shown in page
+
+    def test_says_who_each_change_is_for(
+        self, signed_in: Client, group: Group, player: Player, admin_user: User
+    ) -> None:
+        GroupSettings(group.id).change({"points.win": 10}, by=admin_user)
+        GroupSettings(group.id, player=player).change(
+            {"math.add.up-to": "100"}, by=admin_user
+        )
+
+        page = signed_in.get(self.LIST)
+
+        shown = {
+            each.key: SettingAdmin(Setting, None).who_for(each)
+            for each in page.context["cl"].result_list
+        }
+        assert shown == {"points.win": SettingAdmin.EVERYONE, "math.add.up-to": "Comet"}
 
     def test_a_changes_page_shows_it(
         self, signed_in: Client, group: Group, admin_user: User

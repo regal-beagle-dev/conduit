@@ -38,6 +38,16 @@ class TestArcadeApi:
         ("patch", "/api/v1/settings"): "change_settings",
         ("get", "/api/v1/games/{game}/settings"): "read_game_settings",
         ("patch", "/api/v1/games/{game}/settings"): "change_game_settings",
+        ("get", "/api/v1/players/{player_id}/settings"): "read_player_settings",
+        ("patch", "/api/v1/players/{player_id}/settings"): "change_player_settings",
+        (
+            "get",
+            "/api/v1/players/{player_id}/games/{game}/settings",
+        ): "read_player_game_settings",
+        (
+            "patch",
+            "/api/v1/players/{player_id}/games/{game}/settings",
+        ): "change_player_game_settings",
     }
     WRITES = ("put", "post", "patch", "delete")
     ERROR_SHAPE = "#/components/schemas/ErrorSchemaOutbound"

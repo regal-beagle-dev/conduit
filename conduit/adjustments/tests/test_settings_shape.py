@@ -18,6 +18,12 @@ class TestSettingsShape:
 
         assert SettingsShape(sent).checked() == sent
 
+    def test_takes_text_long_enough_for_several_choices_joined_by_commas(self) -> None:
+        tables = {"math.multiply.tables": "1,2,3,4,5,6,7,8,9,10,11,12"}
+
+        assert SettingsShape(tables).checked() == tables
+        assert SettingsShape.TEXT_MAX_LENGTH == 200
+
     def test_takes_nothing_to_change(self) -> None:
         assert SettingsShape({}).checked() == {}
 
