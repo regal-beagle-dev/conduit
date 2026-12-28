@@ -18,6 +18,7 @@ class PlayThrough(Story):
     ITEM_BOUGHT = ("waist.belt", 20)
     NOBODYS_PINS = ("0000", "0001")
     ADJUSTED = {"speed.divide": "fast", "questions": 12}
+    ADJUSTED_FOR_ONE = {"speed.divide": "slow"}
     HOW_THE_GAME_WENT = {
         "runs": 1,
         "won": 1,
@@ -333,9 +334,22 @@ class PlayThrough(Story):
             and put_back.body == {"settings": {"speed.divide": "fast"}},
             f"the settings didn't change and go back: {changed.body} {put_back.body}",
         )
+        theirs = f"/api/v1/players/{self.player['id']}/games/{self.game}/settings"
+        for_them = self.browser.call(
+            "PATCH", theirs, {"pin": self.pin, "settings": self.ADJUSTED_FOR_ONE}
+        )
+        self.expect(for_them, 200, "changing a setting for this player alone")
+        everyones = self.browser.call("GET", settings)
+        self.expect(everyones, 200, "reading everyone's again")
+        self.check(
+            for_them.body == {"settings": self.ADJUSTED_FOR_ONE}
+            and everyones.body == put_back.body,
+            f"one player's setting leaked into everyone's: {everyones.body}",
+        )
         self.done(
             f"was refused a change with a made-up PIN, then as {whose.body['name']} "
-            "changed two of the game's settings and put one back"
+            "changed two of the game's settings, put one back, and set one for "
+            f"{self.nickname} alone"
         )
 
     def save_and_load(self) -> None:

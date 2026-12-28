@@ -39,6 +39,9 @@ is the contract: it changes first, and this code follows.
   such as what playing pays and what an item costs, and `GET /games/<game>/settings` lists
   one game's. `PATCH` on either changes some of them, with an admin's PIN. Conduit keeps
   only what was changed, and no list of what a setting means.
+- Settings for one player: the same four calls under `/players/<player>/` hold what was
+  changed for that player alone, such as which math facts they practice. Conduit keeps the
+  two layers apart and merges nothing.
 - PINs: `POST /pin` says whose PIN it is. An admin sets theirs on the admin page. Five
   wrong PINs within ten minutes lock every PIN, with a 429, until the oldest is ten
   minutes old.
@@ -71,7 +74,8 @@ uv run ruff check && uv run ruff format --check
 computers at home would. The first adds a player, dresses them, plays a run in which they
 win an item and earn points, sends its events out of order, and buys a belt. It reads the
 settings and is refused a change with a made-up PIN. Given an admin's own with `--pin`, it
-also changes two of the made-up game's settings and puts one back. The second sends a run
+also changes two of the made-up game's settings, puts one back, and sets one for its
+player alone. The second sends a run
 that was played three days ago, finish first, and the script watches the report call it
 abandoned, then incomplete, then a win.
 
@@ -182,18 +186,16 @@ the probe's own timeout is what counts that as a failure.
 
 ## Releasing
 
-A release is a tag on `main` that starts with `v`:
+Merging to `main` is the release. The version is one line in `VERSION`, such as `v1.4.0`.
+A pull request that should ship raises it.
 
-```sh
-git checkout main && git pull
-git tag v1.0.0
-git push origin v1.0.0
-```
+When `main` gets a version that has no tag yet, the `ci` workflow runs the tests and the
+image check, publishes `ghcr.io/regal-beagle-dev/conduit:v1.4.0` for amd64 and arm64, and
+tags the commit it built. A merge that leaves `VERSION` alone publishes nothing.
 
-The `ci` workflow then runs the tests and the image check again, and publishes
-`ghcr.io/regal-beagle-dev/conduit:v1.0.0` for amd64 and arm64. Nothing is deployed by the
-tag: the `arcade` repository names the tag it wants. After the first release, check on
-GitHub that the `conduit` package is public, or the cluster can't pull it.
+Nothing is deployed by a release: the `arcade` repository names the version it wants. After
+the first release, check on GitHub that the `conduit` package is public, or the cluster
+can't pull it.
 
 ## Going live
 

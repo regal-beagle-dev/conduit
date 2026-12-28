@@ -233,10 +233,15 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
 - **Settings are taken as they come**, like events and avatars. `SettingsShape` checks
   the keys and values the contract gives and nothing more, and conduit keeps no list of
   what a setting means.
-- **What is in force is worked out when asked.** `GroupSettings(group_id, game)` reads the
-  latest `Setting` for each key and leaves out one that was put back. A change adds rows
-  and never edits one, and a change to what is already in force adds nothing. `game` is
-  blank for the arcade's own.
+- **What is in force is worked out when asked.** `GroupSettings(group_id, game, player)`
+  reads the latest `Setting` for each key and leaves out one that was put back. A change
+  adds rows and never edits one, and a change to what is already in force adds nothing.
+  `game` is blank for the arcade's own, and `player` is none for everyone.
+- **A player's settings are a layer of their own.** Conduit never merges a player's with
+  everyone's: the lobby and jamma take the player's, then everyone's, then the default.
+- **A release is a change to `VERSION`.** Merging to `main` publishes the image and tags
+  the commit when `VERSION` names a version with no tag yet. Raise it in the stage's own
+  pull request.
 - **A gift is made on the admin page and nowhere else**, and can't be changed or taken
   back. `GiftAdmin` sets who gave it. The item box is filled in by
   `conduit/static/js/gift-items.js`, which reads the lobby's list in the browser, so conduit
@@ -392,10 +397,11 @@ Laid out like cookiecutter-django, with one package per kind of class inside eac
   the first time they got it. An award counts whatever becomes of its run, and one with no item, or
   an item that isn't shaped like one, is kept as an event and gives nothing.
 - Settings are at `GET` and `PATCH /settings` for the arcade's own and
-  `/games/<game>/settings` for a game's. Reading needs no PIN. A key is lowercase letters
-  and digits in parts joined by dots or hyphens, up to 60 characters. A value is a whole
-  number from -1000000 to 1000000 or text of 1 to 40 characters, and null puts one back.
-  More than 100 in one call is a 413.
+  `/games/<game>/settings` for a game's, and the same two under `/players/<player>/` for
+  one player. Reading needs no PIN. A key is lowercase letters and digits in parts joined
+  by dots or hyphens, up to 60 characters. A value is a whole number from -1000000 to
+  1000000 or text of 1 to 200 characters, and null puts one back. More than 100 in one
+  call is a 413.
 - A PIN is 4 to 8 digits, one admin's, and no two users have the same. Only an admin who
   is switched on has one that works. A PIN shaped wrong is a 422 and isn't a wrong guess.
   One that is nobody's is a 403. Five of those within ten minutes lock every PIN with a
