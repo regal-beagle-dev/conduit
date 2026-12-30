@@ -142,10 +142,20 @@ class PlayThrough(Story):
         staff_on_head = {"head": hat_and_staff["hand"]}
         refused = self.browser.call("PATCH", player, {"avatar": staff_on_head})
         self.expect(refused, 422, "wearing a staff as a hat")
-        self.player = hat_off.body
+        taller = {
+            **staff_only,
+            "body": {"item": "body.round", "tall": 120, "wide": 110},
+        }
+        grown = self.browser.call("PATCH", player, {"avatar": taller})
+        self.expect(grown, 200, "making the player taller and wider")
+        self.check(
+            grown.body["avatar"] == taller,
+            f"the body's size didn't come back as it was sent: {grown.body}",
+        )
+        self.player = grown.body
         self.done(
-            f"dressed {self.nickname}, took the hat off, and was refused a "
-            f"staff worn as a hat: {refused.body['error']}"
+            f"dressed {self.nickname}, took the hat off, was refused a staff "
+            f"worn as a hat ({refused.body['error']}), and made them taller"
         )
 
     def name_this_device(self) -> None:

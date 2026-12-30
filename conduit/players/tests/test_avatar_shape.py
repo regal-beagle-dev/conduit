@@ -79,3 +79,41 @@ class TestAvatarShape:
 
         with pytest.raises(ValueError, match=r"avatar\.head\.color must be # and six"):
             AvatarShape(avatar).checked()
+
+    def test_takes_a_body_with_a_height_and_a_width(self) -> None:
+        avatar = {
+            "body": {"item": "body.round", "color": "#c98a5e", "tall": 90, "wide": 115}
+        }
+
+        assert AvatarShape(avatar).checked() == avatar
+
+    @pytest.mark.parametrize("size", ["tall", "wide"])
+    def test_takes_either_size_without_the_other(self, size: str) -> None:
+        avatar = {"body": {"item": "body.round", size: 120}}
+
+        assert AvatarShape(avatar).checked() == avatar
+
+    @pytest.mark.parametrize("percent", [50, 100, 200])
+    def test_takes_a_size_from_50_to_200(self, percent: int) -> None:
+        avatar = {"body": {"item": "body.round", "tall": percent}}
+
+        assert AvatarShape(avatar).checked()["body"]["tall"] == percent
+
+    @pytest.mark.parametrize("percent", [49, 201, 0, -90, 90.5, "90", None, True, [90]])
+    @pytest.mark.parametrize("size", ["tall", "wide"])
+    def test_refuses_a_size_that_isnt_a_whole_number_from_50_to_200(
+        self, size: str, percent: object
+    ) -> None:
+        avatar = {"body": {"item": "body.round", size: percent}}
+
+        with pytest.raises(
+            ValueError, match=rf"avatar\.body\.{size} must be a whole number from 50"
+        ):
+            AvatarShape(avatar).checked()
+
+    @pytest.mark.parametrize("size", ["tall", "wide"])
+    def test_refuses_a_size_on_anything_but_the_body(self, size: str) -> None:
+        avatar = {"head": {"item": "head.wizard-hat", size: 120}}
+
+        with pytest.raises(ValueError, match=rf"avatar\.head can't have {size}"):
+            AvatarShape(avatar).checked()
