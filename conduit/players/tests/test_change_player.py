@@ -62,6 +62,19 @@ class TestChangePlayer:
         player.refresh_from_db()
         assert player.avatar == staff_only
 
+    def test_a_bodys_height_and_width_are_kept(
+        self, as_device: Callable[[Device], Client], device: Device, player: Player
+    ) -> None:
+        browser = as_device(device)
+        sized = {"body": {"item": "body.round", "tall": 120, "wide": 110}}
+
+        response = self.change(browser, player.id, {"avatar": sized})
+
+        assert response.status_code == 200
+        assert response.json()["avatar"] == sized
+        player.refresh_from_db()
+        assert player.avatar == sized
+
     def test_changing_something_else_leaves_the_avatar_on(
         self, as_device: Callable[[Device], Client], device: Device, player: Player
     ) -> None:
@@ -102,6 +115,14 @@ class TestChangePlayer:
             (
                 {"avatar": {"head": {"item": "hand.oak-staff"}}},
                 "avatar.head.item must start with its slot, as head.<name>",
+            ),
+            (
+                {"avatar": {"body": {"item": "body.round", "tall": 300}}},
+                "avatar.body.tall must be a whole number from 50 to 200",
+            ),
+            (
+                {"avatar": {"head": {"item": "head.wizard-hat", "wide": 120}}},
+                "avatar.head can't have wide: only the body has a size",
             ),
         ],
     )
