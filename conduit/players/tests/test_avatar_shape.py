@@ -117,3 +117,26 @@ class TestAvatarShape:
 
         with pytest.raises(ValueError, match=rf"avatar\.head can't have {size}"):
             AvatarShape(avatar).checked()
+
+    @pytest.mark.parametrize("number", [0, 7, 42, 99])
+    def test_takes_a_body_with_a_number_from_0_to_99(self, number: int) -> None:
+        avatar = {"body": {"item": "body.round", "tall": 90, "number": number}}
+
+        assert AvatarShape(avatar).checked() == avatar
+
+    @pytest.mark.parametrize("number", [-1, 100, 7.5, "7", None, True])
+    def test_refuses_a_number_that_isnt_a_whole_number_from_0_to_99(
+        self, number: object
+    ) -> None:
+        avatar = {"body": {"item": "body.round", "number": number}}
+
+        with pytest.raises(
+            ValueError, match=r"avatar\.body\.number must be a whole number from 0"
+        ):
+            AvatarShape(avatar).checked()
+
+    def test_refuses_a_number_on_anything_but_the_body(self) -> None:
+        avatar = {"top": {"item": "top.jersey", "number": 12}}
+
+        with pytest.raises(ValueError, match=r"avatar\.top can't have number"):
+            AvatarShape(avatar).checked()

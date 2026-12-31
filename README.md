@@ -13,8 +13,8 @@ is the contract: it changes first, and this code follows.
   them, and `PATCH /devices/<device>` names one.
 - Players: `GET /players` lists them, `POST /players` adds one, and
   `PATCH /players/<player>` changes one. A player has a `timeZone`, which says when
-  their day starts, and an `avatar`: what they wear, as an item in each slot, and how
-  tall and how wide their body is.
+  their day starts, and an `avatar`: what they wear, as an item in each slot, how tall and
+  how wide their body is, and the number they like on a shirt.
 - Who is playing: `GET /profile` says, `PUT /profile` starts playing as a player, and
   `DELETE /profile` stops.
 - Sessions and runs: `PUT /sessions/<session>` and `PUT /runs/<run>` record what a

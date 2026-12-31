@@ -9,6 +9,8 @@ class AvatarShape:
     SIZES = ("tall", "wide")
     SMALLEST = 50
     BIGGEST = 200
+    NUMBER = "number"
+    HIGHEST_NUMBER = 99
     EXAMPLE = {"head": {"item": ItemSlug.EXAMPLE, "color": "#6a3fa0"}}
     NOT_AN_OBJECT = "avatar must be an object"
     TOO_MANY_SLOTS = f"avatar can have at most {MAX_SLOTS} slots"
@@ -21,6 +23,10 @@ class AvatarShape:
         f"avatar.{{slot}}.{{size}} must be a whole number from {SMALLEST} to {BIGGEST}"
     )
     NOT_SIZED = "avatar.{slot} can't have {size}: only the body has a size"
+    NOT_A_NUMBER = (
+        f"avatar.{{slot}}.number must be a whole number from 0 to {HIGHEST_NUMBER}"
+    )
+    NOT_NUMBERED = "avatar.{slot} can't have number: only the body has a number"
 
     _SLOT = re.compile(r"[a-z]+")
     _COLOR = re.compile(r"#[0-9a-fA-F]{6}")
@@ -51,6 +57,8 @@ class AvatarShape:
         for size in self.SIZES:
             if size in worn:
                 kept[size] = self._size_of(slot, size, worn[size])
+        if self.NUMBER in worn:
+            kept[self.NUMBER] = self._number_of(slot, worn[self.NUMBER])
         return kept
 
     def _color_of(self, slot: str, color: object) -> str:
@@ -67,3 +75,13 @@ class AvatarShape:
         if not self.SMALLEST <= percent <= self.BIGGEST:
             raise ValueError(self.NOT_A_SIZE.format(slot=slot, size=size))
         return percent
+
+    def _number_of(self, slot: str, number: object) -> int:
+        if slot != self.SIZED_SLOT:
+            raise ValueError(self.NOT_NUMBERED.format(slot=slot))
+        # True is a whole number to Python, and isn't one here.
+        if not isinstance(number, int) or isinstance(number, bool):
+            raise ValueError(self.NOT_A_NUMBER.format(slot=slot))
+        if not 0 <= number <= self.HIGHEST_NUMBER:
+            raise ValueError(self.NOT_A_NUMBER.format(slot=slot))
+        return number
