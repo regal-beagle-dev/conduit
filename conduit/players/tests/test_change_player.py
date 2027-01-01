@@ -62,6 +62,19 @@ class TestChangePlayer:
         player.refresh_from_db()
         assert player.avatar == staff_only
 
+    def test_a_bodys_number_is_kept(
+        self, as_device: Callable[[Device], Client], device: Device, player: Player
+    ) -> None:
+        browser = as_device(device)
+        numbered = {"body": {"item": "body.round", "number": 12}}
+
+        response = self.change(browser, player.id, {"avatar": numbered})
+
+        assert response.status_code == 200
+        assert response.json()["avatar"] == numbered
+        player.refresh_from_db()
+        assert player.avatar == numbered
+
     def test_a_bodys_height_and_width_are_kept(
         self, as_device: Callable[[Device], Client], device: Device, player: Player
     ) -> None:
@@ -123,6 +136,14 @@ class TestChangePlayer:
             (
                 {"avatar": {"head": {"item": "head.wizard-hat", "wide": 120}}},
                 "avatar.head can't have wide: only the body has a size",
+            ),
+            (
+                {"avatar": {"body": {"item": "body.round", "number": 100}}},
+                "avatar.body.number must be a whole number from 0 to 99",
+            ),
+            (
+                {"avatar": {"top": {"item": "top.jersey", "number": 12}}},
+                "avatar.top can't have number: only the body has a number",
             ),
         ],
     )
